@@ -20,6 +20,13 @@ ThemeData appTheme([Brightness brightness = Brightness.light]) => ThemeData(
 /// glyph then sits 16 dp from the edge, aligned with the text on the left.
 const trailingButtonTilePadding = EdgeInsetsDirectional.only(start: 16, end: 4);
 
+/// Same as [trailingButtonTilePadding] for a tile whose trailing buttons use
+/// [VisualDensity.compact]: each is 40 dp wide, so the glyph is 8 dp inside.
+const compactTrailingButtonsTilePadding = EdgeInsetsDirectional.only(
+  start: 16,
+  end: 8,
+);
+
 /// Same as [trailingButtonTilePadding] when the trailing button is filled
 /// (or tonal): its visible circle is 40 dp inside the 48 dp box, 4 dp short
 /// of the edge on each side, so the tile gives it 8 dp more.

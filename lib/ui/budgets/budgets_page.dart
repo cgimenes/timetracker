@@ -227,7 +227,8 @@ class _BudgetTileState extends ConsumerState<_BudgetTile> {
 
     return ListTile(
       key: Key('budget-$label-${b.account}'),
-      contentPadding: trailingButtonTilePadding,
+      contentPadding: compactTrailingButtonsTilePadding,
+      horizontalTitleGap: 8,
       onTap: () => _edit(context, ref, window: b.window, old: b),
       title: Row(
         children: [
@@ -283,12 +284,14 @@ class _BudgetTileState extends ConsumerState<_BudgetTile> {
             IconButton(
               key: Key('goal-pace-toggle-$label-${b.account}'),
               tooltip: _showPace ? 'Hide pace' : 'Show pace',
+              visualDensity: VisualDensity.compact,
               icon: Icon(_showPace ? Icons.expand_less : Icons.show_chart),
               onPressed: () => setState(() => _showPace = !_showPace),
             ),
           IconButton(
             key: Key('budget-remove-$label-${b.account}'),
             tooltip: 'Remove',
+            visualDensity: VisualDensity.compact,
             icon: Icon(Icons.delete_outline, color: destructiveColor(context)),
             onPressed: () => _confirmRemove(context, ref),
           ),
