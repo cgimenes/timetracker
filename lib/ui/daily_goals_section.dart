@@ -9,6 +9,7 @@ import '../settings/app_settings.dart';
 import '../state/derived.dart';
 import 'format.dart';
 import 'palette.dart';
+import 'budgets/goal_habit_calendar.dart';
 import 'goal_dialog.dart';
 import 'ui_actions.dart';
 
@@ -24,8 +25,6 @@ class DailyGoalsSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Sorted by account, with the time done today.
     final goals = ref.watch(dailyGoalProgressProvider);
-    final brightness = Theme.of(context).brightness;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -49,51 +48,10 @@ class DailyGoalsSection extends ConsumerWidget {
             child: Text('No daily goals'),
           ),
         for (final g in goals)
-          ListTile(
-            key: Key('daily-goal-${g.account}'),
-            contentPadding: trailingButtonTilePadding,
-            onTap: () => _edit(context, ref, g.budget),
-            title: Row(
-              children: [
-                Expanded(child: Text(g.account)),
-                if (g.achieved)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 4),
-                    child: Icon(
-                      Icons.check_circle,
-                      key: Key('daily-goal-achieved-${g.account}'),
-                      size: 18,
-                      color: goalAchievedTextColor(brightness),
-                    ),
-                  ),
-                Text(
-                  '${formatHm(g.used)} / ${formatHm(g.allowed)}',
-                  style: g.achieved
-                      ? TextStyle(color: goalAchievedTextColor(brightness))
-                      : null,
-                ),
-              ],
-            ),
-            subtitle: Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: LinearProgressIndicator(
-                key: Key('daily-goal-bar-${g.account}'),
-                value: g.fraction,
-                color: goalBarColor(
-                  achieved: g.achieved,
-                  brightness: brightness,
-                ),
-              ),
-            ),
-            trailing: IconButton(
-              key: Key('daily-goal-remove-${g.account}'),
-              tooltip: 'Remove',
-              icon: Icon(
-                Icons.delete_outline,
-                color: destructiveColor(context),
-              ),
-              onPressed: () => _confirmRemove(context, ref, g.account),
-            ),
+          _DailyGoalTile(
+            g,
+            onEdit: () => _edit(context, ref, g.budget),
+            onRemove: () => _confirmRemove(context, ref, g.account),
           ),
         // Same button as "Add goal" in the cards below.
         Align(
@@ -158,5 +116,91 @@ class DailyGoalsSection extends ConsumerWidget {
     );
     if (yes != true) return;
     await ref.read(settingsProvider.notifier).removeDailyGoal(account);
+  }
+}
+
+class _DailyGoalTile extends StatefulWidget {
+  const _DailyGoalTile(
+    this.goal, {
+    required this.onEdit,
+    required this.onRemove,
+  });
+
+  final BudgetProgress goal;
+  final VoidCallback onEdit;
+  final VoidCallback onRemove;
+
+  @override
+  State<_DailyGoalTile> createState() => _DailyGoalTileState();
+}
+
+class _DailyGoalTileState extends State<_DailyGoalTile> {
+  bool _showHabit = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final g = widget.goal;
+    final brightness = Theme.of(context).brightness;
+
+    return ListTile(
+      key: Key('daily-goal-${g.account}'),
+      contentPadding: compactTrailingButtonsTilePadding,
+      horizontalTitleGap: 8,
+      onTap: widget.onEdit,
+      title: Row(
+        children: [
+          Expanded(child: Text(g.account)),
+          if (g.achieved)
+            Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: Icon(
+                Icons.check_circle,
+                key: Key('daily-goal-achieved-${g.account}'),
+                size: 18,
+                color: goalAchievedTextColor(brightness),
+              ),
+            ),
+          Text(
+            '${formatHm(g.used)} / ${formatHm(g.allowed)}',
+            style: g.achieved
+                ? TextStyle(color: goalAchievedTextColor(brightness))
+                : null,
+          ),
+        ],
+      ),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: LinearProgressIndicator(
+              key: Key('daily-goal-bar-${g.account}'),
+              value: g.fraction,
+              color: goalBarColor(achieved: g.achieved, brightness: brightness),
+            ),
+          ),
+          if (_showHabit) GoalHabitCalendar(g.budget),
+        ],
+      ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            key: Key('daily-goal-habit-toggle-${g.account}'),
+            tooltip: _showHabit ? 'Hide habit' : 'Show habit',
+            visualDensity: VisualDensity.compact,
+            icon: Icon(_showHabit ? Icons.expand_less : Icons.calendar_month),
+            onPressed: () => setState(() => _showHabit = !_showHabit),
+          ),
+          IconButton(
+            key: Key('daily-goal-remove-${g.account}'),
+            tooltip: 'Remove',
+            visualDensity: VisualDensity.compact,
+            icon: Icon(Icons.delete_outline, color: destructiveColor(context)),
+            onPressed: widget.onRemove,
+          ),
+        ],
+      ),
+    );
   }
 }

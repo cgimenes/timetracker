@@ -247,6 +247,95 @@ List<PaceDay> goalPace(
   ];
 }
 
+/// One day of a habit: the time done against the daily [goal].
+class HabitDay {
+  const HabitDay(this.day, this.done, this.goal);
+
+  final DateTime day;
+
+  /// Time done in the day. Null for days after today.
+  final Duration? done;
+
+  final Duration goal;
+
+  bool get achieved {
+    final time = done;
+    return time != null && goal > Duration.zero && time >= goal;
+  }
+
+  /// 0 to 1.
+  double get fraction {
+    final time = done;
+    if (time == null || goal <= Duration.zero) return 0;
+    return (time.inSeconds / goal.inSeconds).clamp(0, 1);
+  }
+}
+
+/// Time of [account] against the daily [goal], one item per day of [range].
+List<HabitDay> goalHabit(
+  Iterable<Entry> entries,
+  String account,
+  Duration goal,
+  DateRange range,
+  DateTime now,
+) {
+  final today = DateTime(now.year, now.month, now.day);
+  final list = entries.toList();
+  final days = <HabitDay>[];
+  for (
+    var d = range.start;
+    d.isBefore(range.end);
+    d = DateTime(d.year, d.month, d.day + 1)
+  ) {
+    final next = DateTime(d.year, d.month, d.day + 1);
+    days.add(
+      HabitDay(
+        d,
+        d.isAfter(today)
+            ? null
+            : accountTime(list, account, DateRange(d, next), now),
+        goal,
+      ),
+    );
+  }
+  return days;
+}
+
+/// Days in a row, up to today, that reached the daily [goal]. Today does not
+/// break the streak while it is not reached yet. With [skipWeekends],
+/// Saturdays and Sundays neither count nor break it.
+int goalStreak(
+  Iterable<Entry> entries,
+  String account,
+  Duration goal,
+  DateTime now, {
+  bool skipWeekends = false,
+}) {
+  final list = entries.toList();
+  if (goal <= Duration.zero || list.isEmpty) return 0;
+  final first = list
+      .map((e) => e.start)
+      .reduce((a, b) => a.isBefore(b) ? a : b);
+  final firstDay = DateTime(first.year, first.month, first.day);
+  final today = DateTime(now.year, now.month, now.day);
+  var streak = 0;
+  for (
+    var d = today;
+    !d.isBefore(firstDay);
+    d = DateTime(d.year, d.month, d.day - 1)
+  ) {
+    if (skipWeekends && _isWeekend(d)) continue;
+    final next = DateTime(d.year, d.month, d.day + 1);
+    final reached = accountTime(list, account, DateRange(d, next), now) >= goal;
+    if (reached) {
+      streak++;
+    } else if (d != today) {
+      break;
+    }
+  }
+  return streak;
+}
+
 /// `40`, `1.5` or `0.25`: hours with at most two decimals, no trailing zeros.
 String formatHours(Duration d) {
   final hours = (d.inSeconds / 3600 * 100).round() / 100;

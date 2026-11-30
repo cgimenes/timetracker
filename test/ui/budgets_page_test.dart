@@ -613,4 +613,59 @@ void main() {
       );
     }, files: files);
   });
+
+  group('habit calendar', () {
+    budgetsTest('is hidden until shown, then grades the days of the month', (
+      tester,
+      _,
+    ) async {
+      const toggle = Key('daily-goal-habit-toggle-work');
+      expect(find.byKey(const Key('goal-habit-work')), findsNothing);
+
+      await tester.ensureVisible(find.byKey(toggle));
+      await tester.tap(find.byKey(toggle));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('goal-habit-work')), findsOneWidget);
+      // Worked 2h on the 30th and 1h on the 12th, goal 2h.
+      final brightness = Theme.of(tester.element(find.byType(BudgetsPage)))
+          .brightness;
+      Color? fillOf(int day) =>
+          (tester
+                      .widget<Container>(
+                        find.byKey(Key('goal-habit-day-work-$day')),
+                      )
+                      .decoration!
+                  as BoxDecoration)
+              .color;
+      expect(fillOf(30), goalBarColor(achieved: true, brightness: brightness));
+      expect(
+        fillOf(12),
+        goalBarColor(
+          achieved: false,
+          brightness: brightness,
+        ).withValues(alpha: 0.5),
+      );
+      expect(
+        fillOf(13),
+        isNot(goalBarColor(achieved: true, brightness: brightness)),
+      );
+      expect(
+        tester
+            .widget<Text>(find.byKey(const Key('goal-habit-summary-work')))
+            .data,
+        'Streak: 1 day · 1/30 days this month',
+      );
+
+      await tester.tap(find.byKey(toggle));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('goal-habit-work')), findsNothing);
+    }, prefs: const {'dailyGoals': '{"work":7200}'});
+
+    budgetsTest('journal goals have no habit toggle', (tester, _) async {
+      expect(
+        find.byKey(const Key('daily-goal-habit-toggle-work')),
+        findsNothing,
+      );
+    });
+  });
 }

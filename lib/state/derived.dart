@@ -181,6 +181,34 @@ final goalPaceProvider = Provider.family<List<PaceDay>, Budget>((ref, budget) {
   );
 });
 
+/// Habit of a daily goal: each day of the current month against the goal, and
+/// the streak of days that reached it.
+final goalHabitProvider =
+    Provider.family<({List<HabitDay> days, int streak}), Budget>((ref, budget) {
+      final weekStart = ref.watch(settingsProvider.select((s) => s.weekStart));
+      final skipWeekends = ref.watch(
+        settingsProvider.select((s) => s.skipGoalWeekends),
+      );
+      final now = nowOf(ref);
+      final entries = _entries(ref).map((e) => e.entry).toList();
+      return (
+        days: goalHabit(
+          entries,
+          budget.account,
+          budget.amount,
+          periodRange(PeriodKind.month, now, weekStart: weekStart),
+          now,
+        ),
+        streak: goalStreak(
+          entries,
+          budget.account,
+          budget.amount,
+          now,
+          skipWeekends: skipWeekends,
+        ),
+      );
+    });
+
 /// How the Metrics chart groups time. Not saved: it starts on days.
 final chartGroupingProvider = NotifierProvider<ChartGroupingNotifier, Grouping>(
   ChartGroupingNotifier.new,

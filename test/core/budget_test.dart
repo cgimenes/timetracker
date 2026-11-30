@@ -347,4 +347,75 @@ void main() {
       expect(pace[5].difference, isNull);
     });
   });
+
+  group('habit', () {
+    Entry entry(DateTime start, DateTime end) => Entry(
+      inIndex: 0,
+      outIndex: 1,
+      account: 'work',
+      start: start,
+      end: end,
+      comment: '',
+    );
+
+    Entry twoHours(int day, [int month = 10]) =>
+        entry(DateTime(2026, month, day, 9), DateTime(2026, month, day, 11));
+
+    // Friday 2026-10-30, 15:00.
+    final now = DateTime(2026, 10, 30, 15);
+    const goal = Duration(hours: 4);
+
+    test('goalHabit grades each day and leaves the future empty', () {
+      final days = goalHabit(
+        [twoHours(29), twoHours(30)],
+        'work',
+        goal,
+        DateRange(DateTime(2026, 10, 29), DateTime(2026, 11, 2)),
+        now,
+      );
+      expect(days, hasLength(4));
+      expect(days[0].fraction, 0.5);
+      expect(days[1].fraction, 0.5);
+      expect(days[0].achieved, isFalse);
+      expect(days[2].done, isNull);
+      expect(days[2].fraction, 0);
+      expect(days[3].achieved, isFalse);
+    });
+
+    test('goalHabit marks a reached goal', () {
+      final days = goalHabit(
+        [twoHours(30)],
+        'work',
+        const Duration(hours: 2),
+        DateRange(DateTime(2026, 10, 30), DateTime(2026, 10, 31)),
+        now,
+      );
+      expect(days.single.achieved, isTrue);
+      expect(days.single.fraction, 1);
+    });
+
+    test('goalStreak counts days in a row, today not yet reached is kept', () {
+      final entries = [twoHours(28), twoHours(29)];
+      expect(goalStreak(entries, 'work', const Duration(hours: 2), now), 2);
+    });
+
+    test('goalStreak counts today when reached and stops at a miss', () {
+      final entries = [twoHours(30), twoHours(29), twoHours(27)];
+      expect(goalStreak(entries, 'work', const Duration(hours: 2), now), 2);
+    });
+
+    test('goalStreak is 0 without entries or goal', () {
+      expect(goalStreak(const [], 'work', const Duration(hours: 2), now), 0);
+      expect(goalStreak([twoHours(30)], 'work', Duration.zero, now), 0);
+    });
+
+    test('goalStreak can skip weekends', () {
+      // Monday 2026-11-02, after a Thursday and a Friday that were reached.
+      final monday = DateTime(2026, 11, 2, 15);
+      final entries = [twoHours(29), twoHours(30)];
+      const two = Duration(hours: 2);
+      expect(goalStreak(entries, 'work', two, monday), 0);
+      expect(goalStreak(entries, 'work', two, monday, skipWeekends: true), 2);
+    });
+  });
 }
