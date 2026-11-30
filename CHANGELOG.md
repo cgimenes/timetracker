@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.22.0](https://github.com/cgimenes/timetracker/compare/timetracker-v1.21.0...timetracker-v1.22.0) (2026-11-30)
+
+
+### Features
+
+* add habit calendar to daily goals ([b7b64a3](https://github.com/cgimenes/timetracker/commit/b7b64a34b9cc317cf76dd6211d5efeb20e7af3bb))
+* choose period and date at the top of metrics ([4b28f20](https://github.com/cgimenes/timetracker/commit/4b28f20abd1833fa484c2b51335eca76a1466de4))
+
 ## [1.21.0](https://github.com/cgimenes/timetracker/compare/timetracker-v1.20.0...timetracker-v1.21.0) (2026-11-27)
 
 
