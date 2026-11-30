@@ -108,7 +108,7 @@ void main() {
       await tester.tap(find.byKey(const Key('retry')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('load-error')), findsNothing);
-      expect(find.byKey(const Key('total-today')), findsOneWidget);
+      expect(find.byKey(const Key('total')), findsOneWidget);
     }, const MetricsPage());
   });
 }

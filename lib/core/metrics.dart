@@ -43,6 +43,18 @@ DateRange periodRange(
   }
 }
 
+/// [date] moved [steps] periods: days, weeks or months.
+DateTime shiftPeriod(PeriodKind kind, DateTime date, int steps) {
+  switch (kind) {
+    case PeriodKind.today:
+      return DateTime(date.year, date.month, date.day + steps);
+    case PeriodKind.week:
+      return DateTime(date.year, date.month, date.day + 7 * steps);
+    case PeriodKind.month:
+      return DateTime(date.year, date.month + steps, 1);
+  }
+}
+
 /// Time of [entry] that falls inside [range]. Running entries count up to
 /// [now].
 Duration overlap(Entry entry, DateRange range, DateTime now) {
@@ -111,7 +123,7 @@ class Bucket {
       byAccount.values.fold(Duration.zero, (sum, d) => sum + d);
 }
 
-const _monthNames = [
+const monthNames = [
   'Jan',
   'Feb',
   'Mar',
@@ -129,7 +141,8 @@ const _monthNames = [
 String _two(int n) => n.toString().padLeft(2, '0');
 
 /// Time tracked per day, week or month, oldest first, the last one holding
-/// [now]. By default 14 days, 12 weeks or 12 months; [count] changes that.
+/// [anchor] (default [now]). By default 14 days, 12 weeks or 12 months;
+/// [count] changes that.
 ///
 /// Time is split per account cut to [level]. Entries crossing a boundary
 /// count only for the part inside each bucket, and running entries count up
@@ -141,7 +154,9 @@ List<Bucket> bucketTotals(
   required int level,
   WeekStart weekStart = WeekStart.monday,
   int? count,
+  DateTime? anchor,
 }) {
+  final last = anchor ?? now;
   final n =
       count ??
       switch (grouping) {
@@ -150,7 +165,7 @@ List<Bucket> bucketTotals(
         Grouping.month => 12,
       };
   final list = entries.toList();
-  final thisWeek = periodRange(PeriodKind.week, now, weekStart: weekStart);
+  final thisWeek = periodRange(PeriodKind.week, last, weekStart: weekStart);
 
   final buckets = <Bucket>[];
   for (var i = n - 1; i >= 0; i--) {
@@ -158,7 +173,7 @@ List<Bucket> bucketTotals(
     final String label;
     switch (grouping) {
       case Grouping.day:
-        final d = DateTime(now.year, now.month, now.day - i);
+        final d = DateTime(last.year, last.month, last.day - i);
         range = DateRange(d, DateTime(d.year, d.month, d.day + 1));
         label = '${d.day}';
       case Grouping.week:
@@ -173,9 +188,9 @@ List<Bucket> bucketTotals(
         );
         label = '${_two(start.month)}-${_two(start.day)}';
       case Grouping.month:
-        final start = DateTime(now.year, now.month - i);
+        final start = DateTime(last.year, last.month - i);
         range = DateRange(start, DateTime(start.year, start.month + 1));
-        label = _monthNames[start.month - 1];
+        label = monthNames[start.month - 1];
     }
     final sums = <String, Duration>{};
     for (final e in list) {

@@ -80,7 +80,7 @@ void main() {
   ) async {
     await tester.tap(find.byIcon(Icons.bar_chart_outlined));
     await tester.pumpAndSettle();
-    expect(find.text('This week'), findsOneWidget);
+    expect(find.byKey(const Key('metrics-period')), findsOneWidget);
     expect(
       find.descendant(of: find.byType(AppBar), matching: find.text('Metrics')),
       findsOneWidget,

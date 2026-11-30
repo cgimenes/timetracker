@@ -435,17 +435,18 @@ void main() {
     });
 
     test('metrics per period, grouped by the configured level', () async {
-      final today = c.read(metricsProvider(PeriodKind.today));
+      final today = c.read(selectedMetricsProvider);
       expect(today.rows.map((r) => (r.account, r.duration)), [
         ('work', const Duration(hours: 4)), // 2h + 1h + 1h running
       ]);
-      final week = c.read(metricsProvider(PeriodKind.week));
+      c.read(metricsPeriodProvider.notifier).setKind(PeriodKind.week);
+      final week = c.read(selectedMetricsProvider);
       expect(week.total, const Duration(hours: 5, minutes: 30));
     });
 
     test('changing the level in settings changes the metrics', () async {
       await c.read(settingsProvider.notifier).setMetricsLevel(3);
-      final today = c.read(metricsProvider(PeriodKind.today));
+      final today = c.read(selectedMetricsProvider);
       expect(today.rows.map((r) => r.account), [
         'work:acme:dev',
         'work:acme:meet',
@@ -461,14 +462,29 @@ void main() {
             'i 2026-10-25 09:00:00 sun\no 2026-10-25 10:00:00 sun\n',
       );
       await c.read(entriesProvider.notifier).reload();
+      c.read(metricsPeriodProvider.notifier).setKind(PeriodKind.week);
       expect(
-        c.read(metricsProvider(PeriodKind.week)).rows.map((r) => r.account),
+        c.read(selectedMetricsProvider).rows.map((r) => r.account),
         isNot(contains('sun')),
       );
       await c.read(settingsProvider.notifier).setWeekStart(WeekStart.sunday);
       expect(
-        c.read(metricsProvider(PeriodKind.week)).rows.map((r) => r.account),
+        c.read(selectedMetricsProvider).rows.map((r) => r.account),
         contains('sun'),
+      );
+    });
+
+    test('shifting the period browses back and Now returns', () async {
+      final n = c.read(metricsPeriodProvider.notifier);
+      n.shift(-1); // Thursday Oct 29: personal 1h
+      expect(c.read(selectedMetricsProvider).total, const Duration(hours: 1));
+      n.setKind(PeriodKind.month);
+      n.shift(-1); // September: nothing
+      expect(c.read(selectedMetricsProvider).total, Duration.zero);
+      n.current();
+      expect(
+        c.read(selectedMetricsProvider).total,
+        const Duration(hours: 5, minutes: 30),
       );
     });
 

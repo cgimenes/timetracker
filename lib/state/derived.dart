@@ -19,15 +19,58 @@ final runningProvider = Provider<List<StoredEntry>>(
   (ref) => _entries(ref).where((e) => e.entry.isRunning).toList(),
 );
 
-/// Time per account at the configured level, for Today, This week and This
-/// month.
-final metricsProvider = Provider.family<Metrics, PeriodKind>((ref, kind) {
+/// The period (day, week or month) and a date inside it, chosen on the
+/// Metrics page. Not saved: it starts on today.
+class MetricsPeriod {
+  const MetricsPeriod(this.kind, this.date);
+
+  final PeriodKind kind;
+  final DateTime date;
+}
+
+final metricsPeriodProvider =
+    NotifierProvider<MetricsPeriodNotifier, MetricsPeriod>(
+      MetricsPeriodNotifier.new,
+    );
+
+class MetricsPeriodNotifier extends Notifier<MetricsPeriod> {
+  @override
+  MetricsPeriod build() => MetricsPeriod(PeriodKind.today, _today());
+
+  DateTime _today() {
+    final now = ref.read(clockProvider)();
+    return DateTime(now.year, now.month, now.day);
+  }
+
+  void setKind(PeriodKind kind) => state = MetricsPeriod(kind, state.date);
+
+  void set(DateTime date) => state = MetricsPeriod(
+    state.kind,
+    DateTime(date.year, date.month, date.day),
+  );
+
+  void shift(int steps) => state = MetricsPeriod(
+    state.kind,
+    shiftPeriod(state.kind, state.date, steps),
+  );
+
+  void current() => state = MetricsPeriod(state.kind, _today());
+}
+
+/// Range of the selected period.
+final metricsRangeProvider = Provider<DateRange>((ref) {
+  final sel = ref.watch(metricsPeriodProvider);
+  final weekStart = ref.watch(settingsProvider.select((s) => s.weekStart));
+  return periodRange(sel.kind, sel.date, weekStart: weekStart);
+});
+
+/// Time per account at the configured level for the selected period.
+final selectedMetricsProvider = Provider<Metrics>((ref) {
   final now = nowOf(ref);
-  final settings = ref.watch(settingsProvider);
   return computeMetrics(
     _entries(ref).map((e) => e.entry),
-    periodRange(kind, now, weekStart: settings.weekStart),
-    level: settings.metricsLevel,
+    ref.watch(metricsRangeProvider),
+    level: ref.watch(settingsProvider.select((s) => s.metricsLevel)),
     now: now,
   );
 });
@@ -221,15 +264,22 @@ class ChartGroupingNotifier extends Notifier<Grouping> {
   void set(Grouping grouping) => state = grouping;
 }
 
-/// Time per day, week or month for the chart, at the Metrics level.
+/// Time per day, week or month for the chart, at the Metrics level, ending
+/// at the selected period (or now, when that is still running).
 final chartBucketsProvider = Provider<List<Bucket>>((ref) {
   final settings = ref.watch(settingsProvider);
+  final now = nowOf(ref);
+  final lastDay = ref
+      .watch(metricsRangeProvider)
+      .end
+      .subtract(const Duration(microseconds: 1));
   return bucketTotals(
     _entries(ref).map((e) => e.entry),
     ref.watch(chartGroupingProvider),
-    nowOf(ref),
+    now,
     level: settings.metricsLevel,
     weekStart: settings.weekStart,
+    anchor: lastDay.isBefore(now) ? lastDay : now,
   );
 });
 

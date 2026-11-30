@@ -5,16 +5,26 @@ import '../../core/metrics.dart';
 import '../../state/derived.dart';
 import '../format.dart';
 
-/// Time per account for one period.
-class PeriodCard extends ConsumerWidget {
-  const PeriodCard(this.kind, this.title, {super.key});
+/// `2026-10-30`, `2026-10-26 - 2026-11-01` or `Oct 2026`.
+String periodLabel(PeriodKind kind, DateRange range) {
+  switch (kind) {
+    case PeriodKind.today:
+      return formatDate(range.start);
+    case PeriodKind.week:
+      final last = DateTime(range.end.year, range.end.month, range.end.day - 1);
+      return '${formatDate(range.start)} - ${formatDate(last)}';
+    case PeriodKind.month:
+      return '${monthNames[range.start.month - 1]} ${range.start.year}';
+  }
+}
 
-  final PeriodKind kind;
-  final String title;
+/// Time per account for the selected period.
+class PeriodCard extends ConsumerWidget {
+  const PeriodCard({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final metrics = ref.watch(metricsProvider(kind));
+    final metrics = ref.watch(selectedMetricsProvider);
     final textTheme = Theme.of(context).textTheme;
 
     return Card(
@@ -25,10 +35,10 @@ class PeriodCard extends ConsumerWidget {
           children: [
             Row(
               children: [
-                Expanded(child: Text(title, style: textTheme.titleMedium)),
+                Expanded(child: Text('Total', style: textTheme.titleMedium)),
                 Text(
                   formatHm(metrics.total),
-                  key: Key('total-${kind.name}'),
+                  key: const Key('total'),
                   style: textTheme.titleMedium,
                 ),
               ],

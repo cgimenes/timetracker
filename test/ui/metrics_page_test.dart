@@ -72,8 +72,18 @@ void metricsTest(
   });
 }
 
-String total(WidgetTester tester, String period) =>
-    tester.widget<Text>(find.byKey(Key('total-$period'))).data!;
+String total(WidgetTester tester) =>
+    tester.widget<Text>(find.byKey(const Key('total'))).data!;
+
+Future<void> pickKind(WidgetTester tester, String label) async {
+  await tester.tap(
+    find.descendant(
+      of: find.byKey(const Key('metrics-period')),
+      matching: find.text(label),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
 
 void main() {
   group('MetricsPage', () {
@@ -86,24 +96,74 @@ void main() {
     }, withFolder: false);
 
     metricsTest('empty directory', (tester, c, storage) async {
-      // Three period cards and the chart.
-      expect(find.text('No time tracked'), findsNWidgets(4));
+      // The period card and the chart.
+      expect(find.text('No time tracked'), findsNWidgets(2));
     }, files: const {});
 
     metricsTest('has no header', (tester, c, storage) async {
       expect(find.byType(AppBar), findsNothing);
     });
 
-    metricsTest('totals for today, this week and this month', (
+    metricsTest('total follows Day, Week and Month', (
       tester,
       c,
       storage,
     ) async {
       // Today: dev 2:00 + globex 0:30 + meet running 1:00 = 3:30.
-      expect(total(tester, 'today'), '3:30');
+      expect(total(tester), '3:30');
       // The week (Mon 26 to Sun 1) also has Wednesday's reading: 4:30.
-      expect(total(tester, 'week'), '4:30');
-      expect(total(tester, 'month'), '4:30');
+      await pickKind(tester, 'Week');
+      expect(total(tester), '4:30');
+      await pickKind(tester, 'Month');
+      expect(total(tester), '4:30');
+    });
+
+    metricsTest('previous and next move the period, Now returns', (
+      tester,
+      c,
+      storage,
+    ) async {
+      IconButton button(String key) =>
+          tester.widget<IconButton>(find.byKey(Key(key)));
+      expect(button('metrics-next').onPressed, isNull);
+      expect(
+        tester
+            .widget<TextButton>(find.byKey(const Key('metrics-current')))
+            .onPressed,
+        isNull,
+      );
+
+      await tester.tap(find.byKey(const Key('metrics-prev')));
+      await tester.pumpAndSettle();
+      expect(total(tester), '0:00'); // Thursday Oct 29
+      await tester.tap(find.byKey(const Key('metrics-prev')));
+      await tester.pumpAndSettle();
+      expect(total(tester), '1:00'); // Wednesday Oct 28
+      expect(button('metrics-next').onPressed, isNotNull);
+      // The chart ends on the selected day.
+      expect(
+        tester
+            .widget<BarChart>(find.byKey(const Key('chart')))
+            .data
+            .barGroups
+            .last
+            .barRods
+            .single
+            .toY,
+        closeTo(1, 0.001),
+      );
+
+      await tester.tap(find.byKey(const Key('metrics-current')));
+      await tester.pumpAndSettle();
+      expect(total(tester), '3:30');
+    });
+
+    metricsTest('month shows the previous month', (tester, c, storage) async {
+      await pickKind(tester, 'Month');
+      await tester.tap(find.byKey(const Key('metrics-prev')));
+      await tester.pumpAndSettle();
+      expect(find.text('Sep 2026'), findsOneWidget);
+      expect(total(tester), '0:00');
     });
 
     metricsTest('groups at level 1 by default, longest first', (
@@ -113,12 +173,10 @@ void main() {
     ) async {
       expect(find.byKey(const Key('level')), findsOneWidget);
       expect(tester.widget<Text>(find.byKey(const Key('level'))).data, '1');
-      // Three period cards and the chart legend.
-      expect(find.text('work'), findsNWidgets(4));
-      expect(
-        find.text('personal'),
-        findsNWidgets(3),
-      ); // this week, this month and the chart legend
+      // The period card and the chart legend.
+      expect(find.text('work'), findsNWidgets(2));
+      // Only the chart legend: personal has no time today.
+      expect(find.text('personal'), findsOneWidget);
     });
 
     metricsTest('changing the level regroups the totals', (
@@ -130,16 +188,16 @@ void main() {
       await tester.pump();
       expect(c.read(settingsProvider).metricsLevel, 2);
       expect(find.textContaining('is work:acme.'), findsOneWidget);
-      expect(find.text('work:acme'), findsNWidgets(4));
-      expect(find.text('work:globex'), findsNWidgets(4));
+      expect(find.text('work:acme'), findsNWidgets(2));
+      expect(find.text('work:globex'), findsNWidgets(2));
 
       await tester.tap(find.byKey(const Key('level-plus')));
       await tester.pump();
-      expect(find.text('work:acme:dev'), findsNWidgets(4));
-      expect(find.text('work:acme:meet'), findsNWidgets(4));
+      expect(find.text('work:acme:dev'), findsNWidgets(2));
+      expect(find.text('work:acme:meet'), findsNWidgets(2));
 
       // The totals do not change, only the grouping.
-      expect(total(tester, 'today'), '3:30');
+      expect(total(tester), '3:30');
     });
 
     metricsTest('the level never goes below 1', (tester, c, storage) async {
@@ -170,7 +228,7 @@ void main() {
         expect(find.byKey(const Key('budget-month-work')), findsNothing);
         expect(find.text('3:30 / 3:00'), findsNothing);
         // The time is still there.
-        expect(find.byKey(const Key('total-today')), findsOneWidget);
+        expect(find.byKey(const Key('total')), findsOneWidget);
       },
       files: const {
         '2026-10.timeclock': _data,
