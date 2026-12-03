@@ -91,6 +91,9 @@ void main() {
           ),
           findsOneWidget,
         );
+        // September is past: collapsed until opened.
+        await tester.tap(find.text('2026-09'));
+        await tester.pumpAndSettle();
         expect(
           find.descendant(
             of: find.byKey(const Key('budget-2026-09-work')),
@@ -98,6 +101,31 @@ void main() {
           ),
           findsOneWidget,
         );
+      },
+      files: const {
+        '2026-10.timeclock': _data,
+        'budget.journal':
+            '~ monthly from 2026-10-01 to 2026-11-01\n    (work)    20h\n\n'
+            '~ monthly from 2026-09-01 to 2026-10-01\n    (work)    99h\n\n'
+            '~ weekly\n    (work)    10h\n',
+      },
+    );
+
+    budgetsTest(
+      'only the current windows start open, the others show a summary',
+      (tester, _) async {
+        expect(find.byKey(const Key('budget-2026-10-work')), findsOneWidget);
+        expect(find.byKey(const Key('budget-Every week-work')), findsOneWidget);
+        expect(find.byKey(const Key('budget-2026-09-work')), findsNothing);
+        expect(find.text('1 goal, 0 reached'), findsNWidgets(3));
+
+        await tester.tap(find.text('2026-09'));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('budget-2026-09-work')), findsOneWidget);
+
+        await tester.tap(find.text('2026-09'));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('budget-2026-09-work')), findsNothing);
       },
       files: const {
         '2026-10.timeclock': _data,

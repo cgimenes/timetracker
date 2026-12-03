@@ -92,6 +92,7 @@ class _Groups extends ConsumerWidget {
             windows[i],
             (byWindow[windows[i]]!
               ..sort((a, b) => a.account.compareTo(b.account))),
+            expanded: windows[i].contains(now),
             // Said once, in the first card.
             showNote: i == 0,
           ),
@@ -145,13 +146,27 @@ Future<void> _edit(
 }
 
 class _WindowCard extends ConsumerWidget {
-  const _WindowCard(this.window, this.rows, {this.showNote = false});
+  const _WindowCard(
+    this.window,
+    this.rows, {
+    required this.expanded,
+    this.showNote = false,
+  });
 
   final BudgetWindow window;
   final List<BudgetProgress> rows;
 
+  /// Whether the card starts open.
+  final bool expanded;
+
   /// Explains where goals are saved.
   final bool showNote;
+
+  String get _summary {
+    final reached = rows.where((p) => p.achieved).length;
+    final goals = rows.length == 1 ? '1 goal' : '${rows.length} goals';
+    return '$goals, $reached reached';
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -166,28 +181,37 @@ class _WindowCard extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-              child: Text(label, style: textTheme.titleMedium),
-            ),
-            if (rows.isEmpty)
-              const Padding(
-                padding: EdgeInsets.fromLTRB(16, 4, 16, 8),
-                child: Text('No goals'),
-              ),
-            for (final p in rows) _BudgetTile(label, p),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Padding(
-                padding: const EdgeInsets.only(left: 8),
-                child: TextButton.icon(
-                  key: Key('add-budget-$label'),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Add goal'),
-                  onPressed: () =>
-                      _edit(context, ref, window: window, old: null),
+            ExpansionTile(
+              key: PageStorageKey('window-expansion-$label'),
+              initiallyExpanded: expanded,
+              shape: const Border(),
+              collapsedShape: const Border(),
+              tilePadding: const EdgeInsets.symmetric(horizontal: 16),
+              childrenPadding: EdgeInsets.zero,
+              expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+              title: Text(label, style: textTheme.titleMedium),
+              subtitle: rows.isEmpty ? null : Text(_summary),
+              children: [
+                if (rows.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(16, 4, 16, 8),
+                    child: Text('No goals'),
+                  ),
+                for (final p in rows) _BudgetTile(label, p),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: TextButton.icon(
+                      key: Key('add-budget-$label'),
+                      icon: const Icon(Icons.add),
+                      label: const Text('Add goal'),
+                      onPressed: () =>
+                          _edit(context, ref, window: window, old: null),
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
             if (showNote)
               Padding(
