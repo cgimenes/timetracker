@@ -89,9 +89,16 @@ class _ProjectModal extends ConsumerWidget {
         for (final u in uses)
           ListTile(
             key: Key('quick-account-${u.account}'),
+            contentPadding: trailingFilledButtonTilePadding,
             title: Text(u.account),
             subtitle: Text(formatDateTime(u.start)),
             onTap: () => Navigator.pop(context, u.account),
+            trailing: IconButton.filledTonal(
+              key: Key('quick-account-play-${u.account}'),
+              tooltip: 'Start...',
+              icon: const Icon(Icons.play_arrow),
+              onPressed: () => Navigator.pop(context, u.account),
+            ),
           ),
       ],
     );

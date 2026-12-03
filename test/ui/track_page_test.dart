@@ -648,6 +648,28 @@ void main() {
       );
     });
 
+    trackTest('the play button of a modal account opens the Start dialog', (
+      tester,
+      storage,
+    ) async {
+      await tester.tap(find.byKey(const Key('quick-work')));
+      await tester.pumpAndSettle();
+      final play = find.byKey(const Key('quick-account-play-work:acme:dev'));
+      // Same row, at the right end of it.
+      expect(
+        tester.getCenter(play).dy,
+        closeTo(tester.getCenter(modalTile('work:acme:dev')).dy, 0.5),
+      );
+      await tester.tap(play);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('quick-modal')), findsNothing);
+      expect(
+        tester.widget<TextField>(dialogField()).controller!.text,
+        'work:acme:dev',
+      );
+      expect(storage.text('2026-10.timeclock'), _data);
+    });
+
     trackTest('the account can be edited before starting', (
       tester,
       storage,
