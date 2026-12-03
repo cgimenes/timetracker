@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.23.0](https://github.com/cgimenes/timetracker/compare/timetracker-v1.22.0...timetracker-v1.23.0) (2026-12-03)
+
+
+### Features
+
+* add play button to quick start accounts ([4aa941e](https://github.com/cgimenes/timetracker/commit/4aa941e3df4949d0f190be2dd1d85e942d4bddf6))
+* make goal windows collapsible ([2b1a3f3](https://github.com/cgimenes/timetracker/commit/2b1a3f355602e3ddf638ceec66ac9a9ebab08b04))
+
 ## [1.22.0](https://github.com/cgimenes/timetracker/compare/timetracker-v1.21.0...timetracker-v1.22.0) (2026-11-30)
 
 
