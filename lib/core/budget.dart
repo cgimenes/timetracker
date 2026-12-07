@@ -168,9 +168,12 @@ Duration accountTime(
 /// One day of a goal's pace, counting from the start of the window to the end
 /// of [day].
 class PaceDay {
-  const PaceDay(this.day, this.expected, this.current);
+  const PaceDay(this.day, this.expected, this.current, {this.skipped = false});
 
   final DateTime day;
+
+  /// A weekend day left out of the pace, so it has no difference.
+  final bool skipped;
 
   /// Time that should be done by the end of the day.
   final Duration expected;
@@ -178,10 +181,11 @@ class PaceDay {
   /// Time done by the end of the day. Null for days after today.
   final Duration? current;
 
-  /// How far ahead (positive) or behind (negative) the goal is.
+  /// How far ahead (positive) or behind (negative) the goal is. Null for days
+  /// after today and for skipped weekend days.
   Duration? get difference {
     final done = current;
-    return done == null ? null : done - expected;
+    return done == null || skipped ? null : done - expected;
   }
 }
 
@@ -190,8 +194,8 @@ bool _isWeekend(DateTime d) =>
 
 /// Pace of [budget] in [range], one item per day. Expected time grows by
 /// [daily] each day up to the goal, or evenly over the days without it. With
-/// [skipWeekends] it does not grow on Saturdays and Sundays, unless the range
-/// has no other day.
+/// [skipWeekends] it does not grow on Saturdays and Sundays, and those days
+/// have no difference, unless the range has no other day.
 List<PaceDay> goalPace(
   Iterable<Entry> entries,
   Budget budget,
@@ -234,7 +238,8 @@ List<PaceDay> goalPace(
             now,
           );
         }
-        if (!skipped || !_isWeekend(day)) counted++;
+        final isSkipped = skipped && _isWeekend(day);
+        if (!isSkipped) counted++;
         final paced = perDay != null
             ? perDay * counted
             : goal * counted ~/ paceDays;
@@ -242,6 +247,7 @@ List<PaceDay> goalPace(
           day,
           paced > goal ? goal : paced,
           isFuture ? null : current,
+          skipped: isSkipped,
         );
       }(),
   ];

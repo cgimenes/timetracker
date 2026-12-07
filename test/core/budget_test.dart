@@ -322,7 +322,31 @@ void main() {
         skipWeekends: true,
       );
       expect(hours(pace.map((d) => d.current)), [0, 0, 0, 0, 0, 2, 2]);
-      expect(pace[5].difference, const Duration(hours: -33));
+      expect(pace[4].difference, const Duration(hours: -35));
+      expect(pace[5].difference, isNull);
+      expect(pace[6].difference, isNull);
+    });
+
+    test('weekend days keep a difference when not skipping weekends', () {
+      final pace = goalPace(
+        [entry('work', DateTime(2026, 10, 31, 10), DateTime(2026, 10, 31, 12))],
+        const Budget('work', _weekly, Duration(hours: 35)),
+        week,
+        DateTime(2026, 11, 1, 15),
+      );
+      expect(pace[5].difference, isNotNull);
+      expect(pace[6].difference, isNotNull);
+    });
+
+    test('a range of weekend days only keeps their difference', () {
+      final pace = goalPace(
+        const <Entry>[],
+        const Budget('work', _weekly, Duration(hours: 10)),
+        DateRange(DateTime(2026, 10, 31), DateTime(2026, 11, 2)),
+        DateTime(2026, 11, 1, 15),
+        skipWeekends: true,
+      );
+      expect(pace.map((d) => d.difference), everyElement(isNotNull));
     });
 
     test('current is cumulative, counts sub-accounts and running entries', () {
