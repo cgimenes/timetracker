@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.24.0](https://github.com/cgimenes/timetracker/compare/timetracker-v1.23.0...timetracker-v1.24.0) (2026-12-07)
+
+
+### Features
+
+* add start now button to quick start accounts ([52374d6](https://github.com/cgimenes/timetracker/commit/52374d6da38aeed399e57f543a6dc643455e1fab))
+
 ## [1.23.0](https://github.com/cgimenes/timetracker/compare/timetracker-v1.22.0...timetracker-v1.23.0) (2026-12-03)
 
 
