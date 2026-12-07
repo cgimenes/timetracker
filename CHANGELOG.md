@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.24.1](https://github.com/cgimenes/timetracker/compare/timetracker-v1.24.0...timetracker-v1.24.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* hide goal pace difference on skipped weekend days ([a3e7cd9](https://github.com/cgimenes/timetracker/commit/a3e7cd9fdb6e1cbb01b0f8ca3b633bda1bd3082f))
+
 ## [1.24.0](https://github.com/cgimenes/timetracker/compare/timetracker-v1.23.0...timetracker-v1.24.0) (2026-12-07)
 
 
