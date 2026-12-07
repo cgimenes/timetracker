@@ -648,19 +648,39 @@ void main() {
       );
     });
 
-    trackTest('the play button of a modal account opens the Start dialog', (
+    trackTest('the play button of a modal account starts it at once', (
       tester,
       storage,
     ) async {
       await tester.tap(find.byKey(const Key('quick-work')));
       await tester.pumpAndSettle();
       final play = find.byKey(const Key('quick-account-play-work:acme:dev'));
-      // Same row, at the right end of it.
-      expect(
-        tester.getCenter(play).dy,
-        closeTo(tester.getCenter(modalTile('work:acme:dev')).dy, 0.5),
-      );
+      final more = find.byKey(const Key('quick-account-more-work:acme:dev'));
+      // Same row, play left of more.
+      final rowY = tester.getCenter(modalTile('work:acme:dev')).dy;
+      expect(tester.getCenter(play).dy, closeTo(rowY, 0.5));
+      expect(tester.getCenter(more).dy, closeTo(rowY, 0.5));
+      expect(tester.getCenter(play).dx, lessThan(tester.getCenter(more).dx));
       await tester.tap(play);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('quick-modal')), findsNothing);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(
+        storage.text('2026-10.timeclock'),
+        endsWith('i 2026-10-30 15:00:00 work:acme:dev\n'),
+      );
+      expect(find.text('Started work:acme:dev'), findsOneWidget);
+    });
+
+    trackTest('the more button of a modal account opens the Start dialog', (
+      tester,
+      storage,
+    ) async {
+      await tester.tap(find.byKey(const Key('quick-work')));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const Key('quick-account-more-work:acme:dev')),
+      );
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('quick-modal')), findsNothing);
       expect(

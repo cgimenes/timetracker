@@ -51,24 +51,29 @@ class QuickStart extends ConsumerWidget {
     );
   }
 
-  /// Shows the last accounts of [project]; the one picked goes to the Start
-  /// dialog.
+  /// Shows the last accounts of [project]; the one picked starts right away
+  /// or goes to the Start dialog.
   Future<void> _choose(
     BuildContext context,
     WidgetRef ref,
     String project,
   ) async {
-    final account = await showDialog<String>(
+    final choice = await showDialog<(String, bool)>(
       context: context,
       builder: (_) => _ProjectModal(project),
     );
-    if (account == null || !context.mounted) return;
-    await startAgain(context, ref, account);
+    if (choice == null || !context.mounted) return;
+    final (account, now) = choice;
+    if (now) {
+      await startNow(context, ref, account);
+    } else {
+      await startAgain(context, ref, account);
+    }
   }
 }
 
 /// The last accounts of a project, newest first, with when each was last
-/// started.
+/// started. Pops the account and whether to start it now.
 class _ProjectModal extends ConsumerWidget {
   const _ProjectModal(this.project);
 
@@ -89,15 +94,26 @@ class _ProjectModal extends ConsumerWidget {
         for (final u in uses)
           ListTile(
             key: Key('quick-account-${u.account}'),
-            contentPadding: trailingFilledButtonTilePadding,
+            contentPadding: trailingButtonTilePadding,
             title: Text(u.account),
             subtitle: Text(formatDateTime(u.start)),
-            onTap: () => Navigator.pop(context, u.account),
-            trailing: IconButton.filledTonal(
-              key: Key('quick-account-play-${u.account}'),
-              tooltip: 'Start...',
-              icon: const Icon(Icons.play_arrow),
-              onPressed: () => Navigator.pop(context, u.account),
+            onTap: () => Navigator.pop(context, (u.account, false)),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton.filledTonal(
+                  key: Key('quick-account-play-${u.account}'),
+                  tooltip: 'Start now',
+                  icon: const Icon(Icons.play_arrow),
+                  onPressed: () => Navigator.pop(context, (u.account, true)),
+                ),
+                IconButton(
+                  key: Key('quick-account-more-${u.account}'),
+                  tooltip: 'Start...',
+                  icon: const Icon(Icons.more_horiz),
+                  onPressed: () => Navigator.pop(context, (u.account, false)),
+                ),
+              ],
             ),
           ),
       ],

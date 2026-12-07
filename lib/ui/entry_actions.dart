@@ -43,11 +43,24 @@ Future<bool> startAgain(
       ? ref.read(clockProvider)()
       : await askStartTime(context, ref, account: picked);
   if (start == null || !context.mounted) return false;
-  final started = await startEntry(context, ref, picked, start);
+  return _startAndAnnounce(context, ref, picked, start);
+}
+
+/// Starts [account] right now, without asking. See [startEntry].
+Future<bool> startNow(BuildContext context, WidgetRef ref, String account) =>
+    _startAndAnnounce(context, ref, account, ref.read(clockProvider)());
+
+Future<bool> _startAndAnnounce(
+  BuildContext context,
+  WidgetRef ref,
+  String account,
+  DateTime start,
+) async {
+  final started = await startEntry(context, ref, account, start);
   if (started && context.mounted) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('Started $picked')));
+      ..showSnackBar(SnackBar(content: Text('Started $account')));
   }
   return started;
 }
