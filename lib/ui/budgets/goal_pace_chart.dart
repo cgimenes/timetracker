@@ -6,12 +6,11 @@ import '../../core/budget.dart';
 import '../../state/derived.dart';
 import '../format.dart';
 import '../palette.dart';
+import '../time_display.dart';
 
 const _lineHeight = 150.0;
 const _barHeight = 90.0;
 const _axisWidth = 36.0;
-
-double _hours(Duration d) => d.inSeconds / 3600;
 
 /// Day by day pace of a goal: time done and time expected as lines, and how
 /// far ahead or behind it is as bars.
@@ -23,6 +22,7 @@ class GoalPaceChart extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final days = ref.watch(goalPaceProvider(budget));
+    final display = ref.watch(timeDisplayProvider);
     final scheme = Theme.of(context).colorScheme;
     final brightness = Theme.of(context).brightness;
     final textTheme = Theme.of(context).textTheme;
@@ -43,7 +43,7 @@ class GoalPaceChart extends ConsumerWidget {
               key: Key(
                 'goal-pace-lines-${budget.window.label}-${budget.account}',
               ),
-              _lines(context, days, doneColor, expectedColor),
+              _lines(context, display, days, doneColor, expectedColor),
             ),
           ),
           const SizedBox(height: 8),
@@ -53,7 +53,7 @@ class GoalPaceChart extends ConsumerWidget {
               key: Key(
                 'goal-pace-bars-${budget.window.label}-${budget.account}',
               ),
-              _bars(context, days, aheadColor, behindColor),
+              _bars(context, display, days, aheadColor, behindColor),
             ),
           ),
           Padding(
@@ -76,6 +76,7 @@ class GoalPaceChart extends ConsumerWidget {
 
   FlTitlesData _titles(
     BuildContext context,
+    TimeDisplay display,
     List<PaceDay> days, {
     required bool showDays,
   }) {
@@ -91,7 +92,7 @@ class GoalPaceChart extends ConsumerWidget {
           getTitlesWidget: (value, meta) =>
               value == meta.max || value == meta.min
               ? const SizedBox.shrink()
-              : Text('${hoursLabel(value)}h', style: labelStyle),
+              : Text(display.goalAxisLabel(value), style: labelStyle),
         ),
       ),
       bottomTitles: AxisTitles(
@@ -115,16 +116,18 @@ class GoalPaceChart extends ConsumerWidget {
 
   LineChartData _lines(
     BuildContext context,
+    TimeDisplay display,
     List<PaceDay> days,
     Color doneColor,
     Color expectedColor,
   ) {
     final scheme = Theme.of(context).colorScheme;
     final tooltipStyle = TextStyle(color: scheme.onInverseSurface);
+    double valueOf(Duration d) => display.goalValue(d, budget.amount);
     final top = [
       budget.amount,
       for (final d in days) ...[d.expected, ?d.current],
-    ].map(_hours).fold(0.0, (a, b) => a > b ? a : b);
+    ].map(valueOf).fold(0.0, (a, b) => a > b ? a : b);
 
     return LineChartData(
       minY: 0,
@@ -137,7 +140,7 @@ class GoalPaceChart extends ConsumerWidget {
             FlLine(color: scheme.outlineVariant, strokeWidth: 1),
       ),
       borderData: FlBorderData(show: false),
-      titlesData: _titles(context, days, showDays: false),
+      titlesData: _titles(context, display, days, showDays: false),
       lineTouchData: LineTouchData(
         touchTooltipData: LineTouchTooltipData(
           getTooltipColor: (_) => scheme.inverseSurface,
@@ -146,8 +149,8 @@ class GoalPaceChart extends ConsumerWidget {
               LineTooltipItem(
                 s.barIndex == 0
                     ? '${formatDate(days[s.spotIndex].day)}\n'
-                          'Expected ${formatHm(days[s.spotIndex].expected)}'
-                    : 'Done ${formatHm(days[s.x.toInt()].current!)}',
+                          'Expected ${display.goalAmount(days[s.spotIndex].expected, budget.amount)}'
+                    : 'Done ${display.goalAmount(days[s.x.toInt()].current!, budget.amount)}',
                 tooltipStyle,
               ),
           ],
@@ -157,7 +160,7 @@ class GoalPaceChart extends ConsumerWidget {
         LineChartBarData(
           spots: [
             for (var i = 0; i < days.length; i++)
-              FlSpot(i.toDouble(), _hours(days[i].expected)),
+              FlSpot(i.toDouble(), valueOf(days[i].expected)),
           ],
           color: expectedColor,
           barWidth: 2,
@@ -168,7 +171,7 @@ class GoalPaceChart extends ConsumerWidget {
           spots: [
             for (var i = 0; i < days.length; i++)
               if (days[i].current != null)
-                FlSpot(i.toDouble(), _hours(days[i].current!)),
+                FlSpot(i.toDouble(), valueOf(days[i].current!)),
           ],
           color: doneColor,
           barWidth: 3,
@@ -180,14 +183,16 @@ class GoalPaceChart extends ConsumerWidget {
 
   BarChartData _bars(
     BuildContext context,
+    TimeDisplay display,
     List<PaceDay> days,
     Color aheadColor,
     Color behindColor,
   ) {
     final scheme = Theme.of(context).colorScheme;
+    double valueOf(Duration d) => display.goalValue(d, budget.amount);
     final spread = [
       for (final d in days)
-        if (d.difference != null) _hours(d.difference!).abs(),
+        if (d.difference != null) valueOf(d.difference!).abs(),
     ].fold(0.0, (a, b) => a > b ? a : b);
     final limit = spread <= 0 ? 1.0 : spread * 1.1;
 
@@ -203,7 +208,7 @@ class GoalPaceChart extends ConsumerWidget {
         ),
       ),
       borderData: FlBorderData(show: false),
-      titlesData: _titles(context, days, showDays: true),
+      titlesData: _titles(context, display, days, showDays: true),
       barTouchData: BarTouchData(
         touchTooltipData: BarTouchTooltipData(
           getTooltipColor: (_) => scheme.inverseSurface,
@@ -212,7 +217,8 @@ class GoalPaceChart extends ConsumerWidget {
             final diff = day.difference;
             if (diff == null) return null;
             return BarTooltipItem(
-              '${formatDate(day.day)}\n${formatSignedHm(diff)}',
+              '${formatDate(day.day)}\n'
+              '${display.goalDifference(diff, budget.amount)}',
               TextStyle(color: scheme.onInverseSurface),
             );
           },
@@ -225,7 +231,7 @@ class GoalPaceChart extends ConsumerWidget {
             barRods: [
               if (days[i].difference case final diff?)
                 BarChartRodData(
-                  toY: _hours(diff),
+                  toY: valueOf(diff),
                   width: days.length > 14 ? 6 : 12,
                   color: diff.isNegative ? behindColor : aheadColor,
                   borderRadius: BorderRadius.vertical(

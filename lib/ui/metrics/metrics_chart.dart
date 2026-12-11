@@ -8,6 +8,7 @@ import '../../state/calendar.dart';
 import '../../state/derived.dart';
 import '../format.dart';
 import '../palette.dart';
+import '../time_display.dart';
 
 /// Series shown before the rest are merged into "Other".
 const maxSeries = 8;
@@ -27,6 +28,7 @@ class MetricsChart extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final brightness = Theme.of(context).brightness;
     final textTheme = Theme.of(context).textTheme;
+    final display = ref.watch(timeDisplayProvider);
 
     final series = chartSeries(buckets);
     Color colorOf(String name) => name == otherSeries
@@ -71,7 +73,7 @@ class MetricsChart extends ConsumerWidget {
                 height: 220,
                 child: BarChart(
                   key: const Key('chart'),
-                  _data(context, buckets, series, colorOf),
+                  _data(context, display, buckets, series, colorOf),
                 ),
               ),
             if (!empty && series.isNotEmpty)
@@ -109,6 +111,7 @@ class MetricsChart extends ConsumerWidget {
 
   BarChartData _data(
     BuildContext context,
+    TimeDisplay display,
     List<Bucket> buckets,
     List<String> series,
     Color Function(String) colorOf,
@@ -116,11 +119,10 @@ class MetricsChart extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final labelStyle = Theme.of(context).textTheme.labelSmall;
     final merged = [for (final b in buckets) mergeSeries(b, series)];
-    final maxHours =
-        merged
-            .map((m) => m.values.fold(Duration.zero, (a, d) => a + d).inSeconds)
-            .fold(0, (a, b) => a > b ? a : b) /
-        3600;
+    final maxHours = merged
+        .map((m) => m.values.fold(Duration.zero, (a, d) => a + d))
+        .map(display.hours)
+        .fold(0.0, (a, b) => a > b ? a : b);
     final top = maxHours <= 0 ? 1.0 : maxHours * 1.1;
 
     return BarChartData(
@@ -167,7 +169,7 @@ class MetricsChart extends ConsumerWidget {
             final lines = merged[groupIndex].entries.toList()
               ..sort((a, b) => b.value.compareTo(a.value));
             return BarTooltipItem(
-              '${_title(bucket)}  ${formatHm(bucket.total)}',
+              '${_title(bucket)}  ${display.time(bucket.total)}',
               TextStyle(
                 color: scheme.onInverseSurface,
                 fontWeight: FontWeight.w600,
@@ -175,7 +177,7 @@ class MetricsChart extends ConsumerWidget {
               children: [
                 for (final l in lines)
                   TextSpan(
-                    text: '\n${l.key}  ${formatHm(l.value)}',
+                    text: '\n${l.key}  ${display.time(l.value)}',
                     style: TextStyle(
                       color: scheme.onInverseSurface,
                       fontWeight: FontWeight.normal,
@@ -197,7 +199,7 @@ class MetricsChart extends ConsumerWidget {
                 for (final name in series) {
                   final d = merged[i][name];
                   if (d == null || d == Duration.zero) continue;
-                  final to = from + d.inSeconds / 3600;
+                  final to = from + display.hours(d);
                   items.add(BarChartRodStackItem(from, to, colorOf(name)));
                   from = to;
                 }

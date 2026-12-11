@@ -87,6 +87,16 @@ Future<void> pickKind(WidgetTester tester, String label) async {
 
 void main() {
   group('MetricsPage', () {
+    metricsTest(
+      'the multiplier scales times, and percent goals change nothing',
+      (tester, c, storage) async {
+        expect(total(tester), '7:00');
+        expect(find.textContaining('%'), findsNothing);
+        expect(storage.text('2026-10.timeclock'), _data);
+      },
+      prefs: const {'multiplier': 2.0, 'goalsShowAs': 'percent'},
+    );
+
     metricsTest('asks for a folder when none is chosen', (
       tester,
       c,

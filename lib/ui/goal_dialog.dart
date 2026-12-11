@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/account.dart';
 import '../core/budget.dart';
 import '../state/derived.dart';
+import 'time_display.dart';
 
 /// Asks for a goal: account, hours and, for a repeating goal, the period.
 /// Pops with the [Budget] to save, or null.
@@ -70,6 +71,7 @@ class _GoalDialogState extends ConsumerState<GoalDialog> {
         for (var l = 1; l <= accountDepth(a); l++) truncateAccount(a, l),
     }.take(6);
     final error = _error;
+    final changed = ref.watch(timeDisplayProvider).changesGoals;
     final shown = _account.text.trim().isNotEmpty && _hours.text.isNotEmpty;
 
     return AlertDialog(
@@ -138,6 +140,7 @@ class _GoalDialogState extends ConsumerState<GoalDialog> {
               ),
               decoration: InputDecoration(
                 labelText: 'Hours',
+                helperText: changed ? 'Real hours' : null,
                 border: const OutlineInputBorder(),
                 errorText: shown ? error : null,
               ),

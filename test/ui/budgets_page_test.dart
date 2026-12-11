@@ -63,6 +63,45 @@ ProviderContainer containerOf(WidgetTester tester) =>
     ProviderScope.containerOf(tester.element(find.byType(BudgetsPage)));
 
 void main() {
+  group('display settings', () {
+    const files = {
+      '2026-10.timeclock': _data,
+      'budget.journal':
+          '~ monthly from 2026-10-01 to 2026-11-01\n    (work)    20h\n',
+    };
+
+    budgetsTest(
+      'the multiplier scales goal hours and leaves the file alone',
+      (tester, storage) async {
+        expect(find.text('4:30 / 30:00'), findsOneWidget);
+        expect(storage.text('budget.journal'), files['budget.journal']);
+
+        await tester.tap(find.byKey(const Key('budget-2026-10-work')));
+        await tester.pumpAndSettle();
+        expect(find.text('Real hours'), findsOneWidget);
+        expect(find.widgetWithText(TextField, '20'), findsOneWidget);
+      },
+      files: files,
+      prefs: const {'multiplier': 1.5},
+    );
+
+    budgetsTest(
+      'goals as percent ignore the multiplier, pace chart included',
+      (tester, _) async {
+        expect(find.text('15%'), findsOneWidget);
+
+        await tester.tap(
+          find.byKey(const Key('goal-pace-toggle-2026-10-work')),
+        );
+        await tester.pumpAndSettle();
+        expect(find.textContaining('%'), findsAtLeastNWidgets(2));
+        expect(tester.takeException(), isNull);
+      },
+      files: files,
+      prefs: const {'goalsShowAs': 'percent', 'multiplier': 1.5},
+    );
+  });
+
   group('BudgetsPage (split by month)', () {
     budgetsTest('the current month is there even with no budget', (
       tester,

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/metrics.dart';
 import '../../state/derived.dart';
 import '../format.dart';
+import '../time_display.dart';
 
 /// `2026-10-30`, `2026-10-26 - 2026-11-01` or `Oct 2026`.
 String periodLabel(PeriodKind kind, DateRange range) {
@@ -26,6 +27,7 @@ class PeriodCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final metrics = ref.watch(selectedMetricsProvider);
     final textTheme = Theme.of(context).textTheme;
+    final display = ref.watch(timeDisplayProvider);
 
     return Card(
       child: Padding(
@@ -37,7 +39,7 @@ class PeriodCard extends ConsumerWidget {
               children: [
                 Expanded(child: Text('Total', style: textTheme.titleMedium)),
                 Text(
-                  formatHm(metrics.total),
+                  display.time(metrics.total),
                   key: const Key('total'),
                   style: textTheme.titleMedium,
                 ),
@@ -54,7 +56,7 @@ class PeriodCard extends ConsumerWidget {
                 child: Row(
                   children: [
                     Expanded(child: Text(row.account)),
-                    Text(formatHm(row.duration)),
+                    Text(display.time(row.duration)),
                   ],
                 ),
               ),

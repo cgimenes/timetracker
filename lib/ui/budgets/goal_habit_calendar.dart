@@ -7,6 +7,7 @@ import '../../state/clock.dart';
 import '../../state/derived.dart';
 import '../format.dart';
 import '../palette.dart';
+import '../time_display.dart';
 
 const _weekdayInitials = {
   DateTime.monday: 'M',
@@ -32,6 +33,7 @@ class GoalHabitCalendar extends ConsumerWidget {
     final now = ref.watch(nowProvider);
     final today = DateTime(now.year, now.month, now.day);
     final textTheme = Theme.of(context).textTheme;
+    final display = ref.watch(timeDisplayProvider);
 
     final days = habit.days;
     final reached = days.where((d) => d.achieved).length;
@@ -70,7 +72,12 @@ class GoalHabitCalendar extends ConsumerWidget {
             children: [
               for (var i = 0; i < blanks; i++) const SizedBox.shrink(),
               for (final day in days)
-                _DayCell(budget.account, day, isToday: day.day == today),
+                _DayCell(
+                  budget.account,
+                  day,
+                  display: display,
+                  isToday: day.day == today,
+                ),
             ],
           ),
           Padding(
@@ -89,10 +96,16 @@ class GoalHabitCalendar extends ConsumerWidget {
 }
 
 class _DayCell extends StatelessWidget {
-  const _DayCell(this.account, this.habit, {required this.isToday});
+  const _DayCell(
+    this.account,
+    this.habit, {
+    required this.display,
+    required this.isToday,
+  });
 
   final String account;
   final HabitDay habit;
+  final TimeDisplay display;
   final bool isToday;
 
   @override
@@ -116,7 +129,7 @@ class _DayCell extends StatelessWidget {
     return Tooltip(
       message:
           '${formatDate(habit.day)}\n'
-          '${formatHm(habit.done ?? Duration.zero)} / ${formatHm(habit.goal)}',
+          '${display.goalProgress(habit.done ?? Duration.zero, habit.goal)}',
       triggerMode: TooltipTriggerMode.tap,
       child: Container(
         key: Key('goal-habit-day-$account-${habit.day.day}'),

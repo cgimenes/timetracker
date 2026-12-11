@@ -15,9 +15,9 @@ import '../../state/derived.dart';
 import '../../state/entries.dart';
 import '../choose_folder.dart';
 import '../daily_goals_section.dart';
-import '../format.dart';
 import '../goal_dialog.dart';
 import '../palette.dart';
+import '../time_display.dart';
 import '../ui_actions.dart';
 import 'goal_pace_chart.dart';
 
@@ -248,6 +248,7 @@ class _BudgetTileState extends ConsumerState<_BudgetTile> {
     final b = progress.budget;
     final achieved = progress.achieved;
     final days = progress.days;
+    final display = ref.watch(timeDisplayProvider);
 
     return ListTile(
       key: Key('budget-$label-${b.account}'),
@@ -279,7 +280,7 @@ class _BudgetTileState extends ConsumerState<_BudgetTile> {
               ),
             ),
           Text(
-            '${formatHm(progress.used)} / ${formatHm(progress.allowed)}',
+            display.goalProgress(progress.used, progress.allowed),
             style: achieved
                 ? TextStyle(color: goalAchievedTextColor(brightness))
                 : null,

@@ -24,9 +24,20 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     text: ref.read(settingsProvider).fileNameTemplate,
   );
 
+  late final TextEditingController _multiplier = TextEditingController(
+    text: _multiplierText(ref.read(settingsProvider).multiplier),
+  );
+
+  static String _multiplierText(double value) =>
+      value == value.roundToDouble() ? '${value.toInt()}' : '$value';
+
+  double? get _multiplierValue =>
+      double.tryParse(_multiplier.text.trim().replaceAll(',', '.'));
+
   @override
   void dispose() {
     _template.dispose();
+    _multiplier.dispose();
     super.dispose();
   }
 
@@ -165,6 +176,50 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               padding: EdgeInsets.symmetric(horizontal: 16),
               child: Text(
                 'Tokens: {yyyy} {MM} {dd} {ww} {project}. With {ww}, {yyyy} is the ISO week year.',
+              ),
+            ),
+            const Divider(height: 32),
+            const _SectionTitle('Display'),
+            ListTile(
+              title: const Text('Show goals as'),
+              trailing: SegmentedButton<GoalsShowAs>(
+                key: const Key('goals-show-as'),
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(value: GoalsShowAs.hours, label: Text('Hours')),
+                  ButtonSegment(
+                    value: GoalsShowAs.percent,
+                    label: Text('Percent'),
+                  ),
+                ],
+                selected: {settings.goalsShowAs},
+                onSelectionChanged: (s) => notifier.setGoalsShowAs(s.first),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: TextField(
+                key: const Key('multiplier'),
+                controller: _multiplier,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: InputDecoration(
+                  labelText: 'Multiplier',
+                  suffixText: 'x',
+                  border: const OutlineInputBorder(),
+                  errorText: validateMultiplier(_multiplierValue),
+                  helperText:
+                      'Multiplies the hours shown in Goals and Metrics. 1 '
+                      'shows real time.',
+                  helperMaxLines: 2,
+                ),
+                onChanged: (_) {
+                  // Only valid numbers are saved; the field shows the error.
+                  setState(() {});
+                  final value = _multiplierValue;
+                  if (value != null) notifier.setMultiplier(value);
+                },
               ),
             ),
             const Divider(height: 32),

@@ -30,7 +30,9 @@ Screens are reached from tabs at the bottom. Settings is a cog in the title bar.
   achieved. Kept in `budget.journal` so `hledger bal --budget` reads them too.
   Progress shows in Metrics.
 - **Settings:** the folder, how files are split (by day, week or month, and
-  optionally by project, in the file name or in folders) and the week start day.
+  optionally by project, in the file name or in folders), the week start day,
+  goals shown as hours or percent, and a multiplier for the hours shown in
+  Goals and Metrics.
 
 ## File format
 

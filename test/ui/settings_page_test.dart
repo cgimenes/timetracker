@@ -61,6 +61,47 @@ Finder segment(String label) => find.descendant(
 );
 
 void main() {
+  group('display settings', () {
+    settingsTest('goals can be shown as percent', (tester, container) async {
+      expect(container.read(settingsProvider).goalsShowAs, GoalsShowAs.hours);
+
+      await tester.tap(find.text('Percent'));
+      await tester.pumpAndSettle();
+
+      expect(container.read(settingsProvider).goalsShowAs, GoalsShowAs.percent);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('goalsShowAs'), 'percent');
+    });
+
+    settingsTest('the multiplier is saved, comma or dot', (
+      tester,
+      container,
+    ) async {
+      await tester.enterText(find.byKey(const Key('multiplier')), '1,5');
+      await tester.pumpAndSettle();
+
+      expect(container.read(settingsProvider).multiplier, 1.5);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getDouble('multiplier'), 1.5);
+    });
+
+    settingsTest('an invalid multiplier keeps the last valid one', (
+      tester,
+      container,
+    ) async {
+      for (final text in ['0', '-2', 'abc', '']) {
+        await tester.enterText(find.byKey(const Key('multiplier')), text);
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('Multiplier must be a number above 0'),
+          findsOneWidget,
+        );
+        expect(container.read(settingsProvider).multiplier, 2);
+      }
+    }, prefs: {'multiplier': 2.0});
+  });
+
   group('friendlyFolderName', () {
     test('internal storage', () {
       expect(

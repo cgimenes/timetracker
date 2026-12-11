@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/metrics.dart';
 import '../state/derived.dart';
-import 'format.dart';
 import 'palette.dart';
+import 'time_display.dart';
 
 /// A goal with the time done so far: project, done / goal, and a progress
 /// bar that is yellow while in progress and green once achieved.
-class GoalProgressRow extends StatelessWidget {
+class GoalProgressRow extends ConsumerWidget {
   const GoalProgressRow(
     this.kind,
     this.progress, {
@@ -20,7 +21,8 @@ class GoalProgressRow extends StatelessWidget {
   final String keyPrefix;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final display = ref.watch(timeDisplayProvider);
     final brightness = Theme.of(context).brightness;
     final achieved = progress.achieved;
 
@@ -46,7 +48,7 @@ class GoalProgressRow extends StatelessWidget {
                   ),
                 ),
               Text(
-                '${formatHm(progress.used)} / ${formatHm(progress.allowed)}',
+                display.goalProgress(progress.used, progress.allowed),
                 style: achieved
                     ? TextStyle(color: goalAchievedTextColor(brightness))
                     : null,

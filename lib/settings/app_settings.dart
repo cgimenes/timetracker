@@ -19,6 +19,16 @@ const _hourHeightKey = 'calendarHourHeight';
 const _dailyGoalsKey = 'dailyGoals';
 const _goalDaysKey = 'goalDays';
 const _skipGoalWeekendsKey = 'goalSkipWeekends';
+const _goalsShowAsKey = 'goalsShowAs';
+const _multiplierKey = 'multiplier';
+
+enum GoalsShowAs { hours, percent }
+
+/// Error message for a multiplier, or null when it can be used.
+String? validateMultiplier(double? value) =>
+    value != null && value.isFinite && value > 0
+    ? null
+    : 'Multiplier must be a number above 0';
 
 /// Height of one hour in the Calendar, in logical pixels: the zoom range.
 const minHourHeight = 28.0;
@@ -37,6 +47,8 @@ class AppSettings {
     this.dailyGoals = const {},
     this.showGoalDays = false,
     this.skipGoalWeekends = false,
+    this.goalsShowAs = GoalsShowAs.hours,
+    this.multiplier = 1,
   });
 
   factory AppSettings.defaults() => AppSettings(
@@ -77,6 +89,12 @@ class AppSettings {
   /// The expected time in the goal pace chart does not grow on weekends.
   final bool skipGoalWeekends;
 
+  /// Goals show time or the share of the goal done.
+  final GoalsShowAs goalsShowAs;
+
+  /// Times shown in Goals and Metrics are multiplied by this. Above 0.
+  final double multiplier;
+
   FileSettings get fileSettings => FileSettings(
     split,
     fileNameTemplate,
@@ -95,6 +113,8 @@ class AppSettings {
     Map<String, Duration>? dailyGoals,
     bool? showGoalDays,
     bool? skipGoalWeekends,
+    GoalsShowAs? goalsShowAs,
+    double? multiplier,
   }) => AppSettings(
     split: split ?? this.split,
     projects: projects ?? this.projects,
@@ -106,6 +126,8 @@ class AppSettings {
     dailyGoals: dailyGoals ?? this.dailyGoals,
     showGoalDays: showGoalDays ?? this.showGoalDays,
     skipGoalWeekends: skipGoalWeekends ?? this.skipGoalWeekends,
+    goalsShowAs: goalsShowAs ?? this.goalsShowAs,
+    multiplier: multiplier ?? this.multiplier,
   );
 }
 
@@ -135,6 +157,7 @@ class SettingsNotifier extends Notifier<AppSettings> {
       template = defaultFileNameTemplate(split, byProject: byProject);
     }
     final level = prefs.getInt(_levelKey);
+    final multiplier = prefs.getDouble(_multiplierKey);
     return AppSettings(
       split: split,
       projects: projects,
@@ -153,6 +176,12 @@ class SettingsNotifier extends Notifier<AppSettings> {
       dailyGoals: _readDailyGoals(prefs.getString(_dailyGoalsKey)),
       showGoalDays: prefs.getBool(_goalDaysKey) ?? false,
       skipGoalWeekends: prefs.getBool(_skipGoalWeekendsKey) ?? false,
+      goalsShowAs:
+          GoalsShowAs.values.asNameMap()[prefs.getString(_goalsShowAsKey)] ??
+          defaults.goalsShowAs,
+      multiplier: validateMultiplier(multiplier) == null
+          ? multiplier!
+          : defaults.multiplier,
     );
   }
 
@@ -240,6 +269,22 @@ class SettingsNotifier extends Notifier<AppSettings> {
         .read(sharedPreferencesProvider)
         .setBool(_skipGoalWeekendsKey, value);
     state = state.copyWith(skipGoalWeekends: value);
+  }
+
+  Future<void> setGoalsShowAs(GoalsShowAs value) async {
+    await ref
+        .read(sharedPreferencesProvider)
+        .setString(_goalsShowAsKey, value.name);
+    state = state.copyWith(goalsShowAs: value);
+  }
+
+  /// Returns an error message, or null when the multiplier was saved.
+  Future<String?> setMultiplier(double value) async {
+    final error = validateMultiplier(value);
+    if (error != null) return error;
+    await ref.read(sharedPreferencesProvider).setDouble(_multiplierKey, value);
+    state = state.copyWith(multiplier: value);
+    return null;
   }
 
   /// 1 to 3: how many account levels name a color in the Calendar.

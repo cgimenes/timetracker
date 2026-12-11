@@ -153,6 +153,9 @@ The Goals screen is always one of the tabs (after Metrics), and goals do not sho
 - Projects: together | file name | folders.
 - Filename format (template, live preview of example filename).
 - Week start day: Monday (default) | Sunday (used by the Metrics week).
+- Show goals as: Hours (default) | Percent. Goals only (Goals screen, Daily goals on Track). Percent shows the share of the goal done (`50%`, past 100% when over, rounded down) in goal rows, the habit tracker tooltip and the pace chart (axis, tooltips, and ahead/behind as a signed percent of the goal).
+- Multiplier: a number above 0, default 1. Multiplies the hours shown in Goals and Metrics (with 1.5, `50:00 / 100:00` shows `75:00 / 150:00`), chart axes and tooltips included. Percentages do not change with it. An invalid value is refused and the last valid one kept.
+- Both only change what is shown. Files, saved goals, progress bars, achieved state, streaks and days progress use real time, and so do Entries, Calendar, running entries, the notification and the goal dialogs (which say "Real hours" when either setting changes what goals show).
 - App version (`v1.3.0`), small and centered, at the end of the list. Read from the installed app with `package_info_plus`.
 
 ## Edge cases

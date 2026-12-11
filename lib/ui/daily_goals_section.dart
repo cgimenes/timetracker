@@ -7,10 +7,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/budget.dart';
 import '../settings/app_settings.dart';
 import '../state/derived.dart';
-import 'format.dart';
 import 'palette.dart';
 import 'budgets/goal_habit_calendar.dart';
 import 'goal_dialog.dart';
+import 'time_display.dart';
 import 'ui_actions.dart';
 
 const _everyDay = BudgetWindow.recurring(BudgetPeriod.daily);
@@ -119,7 +119,7 @@ class DailyGoalsSection extends ConsumerWidget {
   }
 }
 
-class _DailyGoalTile extends StatefulWidget {
+class _DailyGoalTile extends ConsumerStatefulWidget {
   const _DailyGoalTile(
     this.goal, {
     required this.onEdit,
@@ -131,15 +131,16 @@ class _DailyGoalTile extends StatefulWidget {
   final VoidCallback onRemove;
 
   @override
-  State<_DailyGoalTile> createState() => _DailyGoalTileState();
+  ConsumerState<_DailyGoalTile> createState() => _DailyGoalTileState();
 }
 
-class _DailyGoalTileState extends State<_DailyGoalTile> {
+class _DailyGoalTileState extends ConsumerState<_DailyGoalTile> {
   bool _showHabit = false;
 
   @override
   Widget build(BuildContext context) {
     final g = widget.goal;
+    final display = ref.watch(timeDisplayProvider);
     final brightness = Theme.of(context).brightness;
 
     return ListTile(
@@ -161,7 +162,7 @@ class _DailyGoalTileState extends State<_DailyGoalTile> {
               ),
             ),
           Text(
-            '${formatHm(g.used)} / ${formatHm(g.allowed)}',
+            display.goalProgress(g.used, g.allowed),
             style: g.achieved
                 ? TextStyle(color: goalAchievedTextColor(brightness))
                 : null,
