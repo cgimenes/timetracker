@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.25.0](https://github.com/cgimenes/timetracker/compare/timetracker-v1.24.1...timetracker-v1.25.0) (2026-12-11)
+
+
+### Features
+
+* add show goals as percent and a time multiplier ([b4963a3](https://github.com/cgimenes/timetracker/commit/b4963a38f795abfa83e6d1e99123e74d323f5c53))
+
 ## [1.24.1](https://github.com/cgimenes/timetracker/compare/timetracker-v1.24.0...timetracker-v1.24.1) (2026-12-07)
 
 
