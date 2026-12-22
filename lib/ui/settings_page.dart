@@ -11,6 +11,7 @@ import '../data/providers.dart';
 import '../settings/app_settings.dart';
 import '../state/clock.dart';
 import 'folder_name.dart';
+import 'hidden_projects_dialog.dart';
 
 class SettingsPage extends ConsumerStatefulWidget {
   const SettingsPage({super.key});
@@ -220,6 +221,23 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   final value = _multiplierValue;
                   if (value != null) notifier.setMultiplier(value);
                 },
+              ),
+            ),
+            ListTile(
+              key: const Key('hidden-projects'),
+              title: const Text('Hidden projects'),
+              subtitle: const Text(
+                'Left out of every screen, totals included. Running entries '
+                'still show. Files stay as they are.',
+              ),
+              trailing: Text(
+                settings.hiddenProjects.isEmpty
+                    ? 'None'
+                    : '${settings.hiddenProjects.length}',
+              ),
+              onTap: () => showDialog<void>(
+                context: context,
+                builder: (_) => const HiddenProjectsDialog(),
               ),
             ),
             const Divider(height: 32),

@@ -21,6 +21,7 @@ const _goalDaysKey = 'goalDays';
 const _skipGoalWeekendsKey = 'goalSkipWeekends';
 const _goalsShowAsKey = 'goalsShowAs';
 const _multiplierKey = 'multiplier';
+const _hiddenProjectsKey = 'hiddenProjects';
 
 enum GoalsShowAs { hours, percent }
 
@@ -49,6 +50,7 @@ class AppSettings {
     this.skipGoalWeekends = false,
     this.goalsShowAs = GoalsShowAs.hours,
     this.multiplier = 1,
+    this.hiddenProjects = const {},
   });
 
   factory AppSettings.defaults() => AppSettings(
@@ -95,6 +97,10 @@ class AppSettings {
   /// Times shown in Goals and Metrics are multiplied by this. Above 0.
   final double multiplier;
 
+  /// Projects (first account level) left out of every screen. Their running
+  /// entries still show, and the files are not touched.
+  final Set<String> hiddenProjects;
+
   FileSettings get fileSettings => FileSettings(
     split,
     fileNameTemplate,
@@ -115,6 +121,7 @@ class AppSettings {
     bool? skipGoalWeekends,
     GoalsShowAs? goalsShowAs,
     double? multiplier,
+    Set<String>? hiddenProjects,
   }) => AppSettings(
     split: split ?? this.split,
     projects: projects ?? this.projects,
@@ -128,6 +135,7 @@ class AppSettings {
     skipGoalWeekends: skipGoalWeekends ?? this.skipGoalWeekends,
     goalsShowAs: goalsShowAs ?? this.goalsShowAs,
     multiplier: multiplier ?? this.multiplier,
+    hiddenProjects: hiddenProjects ?? this.hiddenProjects,
   );
 }
 
@@ -182,6 +190,9 @@ class SettingsNotifier extends Notifier<AppSettings> {
       multiplier: validateMultiplier(multiplier) == null
           ? multiplier!
           : defaults.multiplier,
+      hiddenProjects: Set.unmodifiable(
+        prefs.getStringList(_hiddenProjectsKey) ?? const <String>[],
+      ),
     );
   }
 
@@ -285,6 +296,38 @@ class SettingsNotifier extends Notifier<AppSettings> {
     await ref.read(sharedPreferencesProvider).setDouble(_multiplierKey, value);
     state = state.copyWith(multiplier: value);
     return null;
+  }
+
+  Future<void> setProjectHidden(String project, bool hidden) {
+    final projects = {...state.hiddenProjects};
+    if (hidden) {
+      projects.add(project);
+    } else {
+      projects.remove(project);
+    }
+    return _saveHiddenProjects(projects);
+  }
+
+  /// Keeps a hidden project hidden after renaming [from] to [to]. When the
+  /// project of [to] was there before the rename ([targetExisted]), it stays
+  /// hidden or shown as it was. Renaming a sub-account changes nothing.
+  Future<void> renameHiddenProject(
+    String from,
+    String to, {
+    required bool targetExisted,
+  }) async {
+    final target = projectOf(to);
+    if (!state.hiddenProjects.contains(from) || target == from) return;
+    final projects = {...state.hiddenProjects}..remove(from);
+    if (!targetExisted) projects.add(target);
+    await _saveHiddenProjects(projects);
+  }
+
+  Future<void> _saveHiddenProjects(Set<String> projects) async {
+    state = state.copyWith(hiddenProjects: Set.unmodifiable(projects));
+    await ref
+        .read(sharedPreferencesProvider)
+        .setStringList(_hiddenProjectsKey, projects.toList()..sort());
   }
 
   /// 1 to 3: how many account levels name a color in the Calendar.

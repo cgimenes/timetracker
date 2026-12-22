@@ -4,12 +4,14 @@ import '../theme.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/account.dart';
 import '../../data/providers.dart';
 import '../../data/timeclock_repository.dart';
 import '../../state/clock.dart';
 import '../../state/derived.dart';
 import '../../state/entries.dart';
 import '../../state/entries_filter.dart';
+import '../../state/visibility.dart';
 import '../choose_folder.dart';
 import '../load_error.dart';
 import '../format.dart';
@@ -110,12 +112,19 @@ class _SearchBarState extends ConsumerState<_SearchBar> {
     if (result == null || !mounted) return;
     final (from, to) = result;
     final messenger = ScaffoldMessenger.of(context);
+    final targetExisted = ref.read(allProjectsProvider).contains(projectOf(to));
     await guard(context, () async {
       final count = await ref
           .read(entriesProvider.notifier)
           .renameAccount(from, to);
       await ref.read(budgetsProvider.notifier).rename(from, to);
-      await ref.read(settingsProvider.notifier).renameDailyGoals(from, to);
+      final settings = ref.read(settingsProvider.notifier);
+      await settings.renameDailyGoals(from, to);
+      await settings.renameHiddenProject(
+        from,
+        to,
+        targetExisted: targetExisted,
+      );
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(

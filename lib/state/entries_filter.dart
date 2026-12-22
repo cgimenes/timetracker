@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/account.dart';
 import '../core/timeclock.dart';
 import '../data/timeclock_repository.dart';
-import 'entries.dart';
+import 'visibility.dart';
 
 /// Text typed in the Entries search field.
 final entriesSearchProvider = NotifierProvider<EntriesSearchNotifier, String>(
@@ -65,13 +65,10 @@ bool matchesSearch(Entry entry, String query) {
   return words.every(text.contains);
 }
 
-List<StoredEntry> _all(Ref ref) =>
-    ref.watch(entriesProvider).value?.entries ?? const [];
-
 /// Projects of the finished entries, sorted, for the chips.
 final entryProjectsProvider = Provider<List<String>>((ref) {
   final projects = {
-    for (final e in _all(ref))
+    for (final e in ref.watch(visibleEntriesProvider))
       if (!e.entry.isRunning) projectOf(e.entry.account),
   };
   return projects.toList()..sort();
@@ -82,11 +79,12 @@ final entryProjectsProvider = Provider<List<String>>((ref) {
 final filteredEntriesProvider = Provider<List<StoredEntry>>((ref) {
   final query = ref.watch(entriesSearchProvider);
   final picked = ref.watch(entriesProjectProvider);
-  // A project with no entries left (all removed) filters nothing.
+  // A project with no entries left (all removed, or hidden) filters nothing.
   final project = ref.watch(entryProjectsProvider).contains(picked)
       ? picked
       : null;
-  return _all(ref)
+  return ref
+      .watch(visibleEntriesProvider)
       .where(
         (e) =>
             !e.entry.isRunning &&

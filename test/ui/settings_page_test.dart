@@ -10,6 +10,8 @@ import 'package:timetracker/state/clock.dart';
 import 'package:timetracker/ui/folder_name.dart';
 import 'package:timetracker/ui/settings_page.dart';
 
+import '../support/memory_storage.dart';
+
 /// Runs [body] with the Settings page mounted. The widget tree owns the
 /// container and is unmounted at the end, which stops the clock timer.
 void settingsTest(
@@ -18,6 +20,7 @@ void settingsTest(
   body, {
   String? treeUri,
   Map<String, Object> prefs = const {},
+  Map<String, String> files = const {},
 }) {
   testWidgets(name, (tester) async {
     // Phone-sized screen, so the whole list is on screen.
@@ -39,6 +42,7 @@ void settingsTest(
             await SharedPreferences.getInstance(),
           ),
           initialTreeUriProvider.overrideWithValue(treeUri),
+          timeclockStorageProvider.overrideWithValue(MemoryStorage(files)),
           clockProvider.overrideWithValue(() => DateTime(2026, 10, 30, 15)),
         ],
         child: const MaterialApp(home: SettingsPage()),
@@ -100,6 +104,48 @@ void main() {
         expect(container.read(settingsProvider).multiplier, 2);
       }
     }, prefs: {'multiplier': 2.0});
+  });
+
+  group('hidden projects', () {
+    settingsTest(
+      'can be hidden and shown again',
+      (tester, container) async {
+        final row = find.byKey(const Key('hidden-projects'));
+        expect(
+          find.descendant(of: row, matching: find.text('None')),
+          findsOneWidget,
+        );
+
+        await tester.tap(row);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('hide-work')));
+        await tester.pumpAndSettle();
+        expect(container.read(settingsProvider).hiddenProjects, {'work'});
+        await tester.tap(find.text('Done'));
+        await tester.pumpAndSettle();
+        expect(
+          find.descendant(of: row, matching: find.text('1')),
+          findsOneWidget,
+        );
+
+        await tester.tap(row);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('hide-work')));
+        await tester.pumpAndSettle();
+        expect(container.read(settingsProvider).hiddenProjects, isEmpty);
+      },
+      files: {
+        '2026-10.timeclock':
+            'i 2026-10-30 09:00:00 work:acme\n'
+            'o 2026-10-30 10:00:00 work:acme\n',
+      },
+    );
+
+    settingsTest('says so when there are no projects', (tester, c) async {
+      await tester.tap(find.byKey(const Key('hidden-projects')));
+      await tester.pumpAndSettle();
+      expect(find.text('No projects yet'), findsOneWidget);
+    });
   });
 
   group('friendlyFolderName', () {

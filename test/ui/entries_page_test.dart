@@ -35,6 +35,7 @@ void entriesTest(
   Future<void> Function(WidgetTester tester, MemoryStorage storage) body, {
   Map<String, String> files = const {'2026-10.timeclock': _data},
   bool withFolder = true,
+  Map<String, Object> prefs = const {},
 }) {
   testWidgets(name, (tester) async {
     tester.view.physicalSize = const Size(800, 2400);
@@ -42,7 +43,7 @@ void entriesTest(
     addTearDown(tester.view.reset);
 
     final storage = MemoryStorage(files);
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues(prefs);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -693,5 +694,30 @@ void main() {
       expect(text, contains('work:globex:dev'));
       expect(find.text('Renamed 2 entries to clients'), findsOneWidget);
     });
+
+    entriesTest(
+      'a hidden project stays hidden after a rename',
+      (tester, storage) async {
+        expect(find.text('personal:read'), findsNothing);
+        await tester.tap(find.byKey(const Key('rename-account')));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const Key('rename-from')),
+          'personal',
+        );
+        await tester.enterText(find.byKey(const Key('rename-to')), 'private');
+        await tester.pump();
+        await tester.tap(find.byKey(const Key('rename-save')));
+        await tester.pumpAndSettle();
+
+        expect(storage.text('2026-10.timeclock'), contains('private:read'));
+        expect(find.text('private:read'), findsNothing);
+        final prefs = await SharedPreferences.getInstance();
+        expect(prefs.getStringList('hiddenProjects'), ['private']);
+      },
+      prefs: {
+        'hiddenProjects': ['personal'],
+      },
+    );
   });
 }

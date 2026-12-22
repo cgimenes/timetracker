@@ -31,8 +31,8 @@ Screens are reached from tabs at the bottom. Settings is a cog in the title bar.
   Progress shows in Metrics.
 - **Settings:** the folder, how files are split (by day, week or month, and
   optionally by project, in the file name or in folders), the week start day,
-  goals shown as hours or percent, and a multiplier for the hours shown in
-  Goals and Metrics.
+  goals shown as hours or percent, a multiplier for the hours shown in Goals
+  and Metrics, and projects to hide from every screen.
 
 ## File format
 

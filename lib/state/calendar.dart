@@ -6,6 +6,7 @@ import '../data/timeclock_repository.dart';
 import '../settings/app_settings.dart';
 import 'clock.dart';
 import 'entries.dart';
+import 'visibility.dart';
 
 DateTime _dayOf(DateTime t) => DateTime(t.year, t.month, t.day);
 
@@ -30,7 +31,7 @@ class CalendarDayNotifier extends Notifier<DateTime> {
 final calendarBlocksProvider = Provider<List<DayBlock<StoredEntry>>>((ref) {
   final day = ref.watch(calendarDayProvider);
   final now = ref.watch(nowProvider);
-  final entries = ref.watch(entriesProvider).value?.entries ?? const [];
+  final entries = ref.watch(visibleEntriesProvider);
   return layoutDay<StoredEntry>(entries, (s) => s.entry, day, now);
 });
 
@@ -39,7 +40,7 @@ final calendarBlocksProvider = Provider<List<DayBlock<StoredEntry>>>((ref) {
 String colorKey(String account, int level) => truncateAccount(account, level);
 
 /// Stable color slot for each account group (the account cut to [level]), in
-/// alphabetical order over every entry, so a group keeps its color from day
+/// alphabetical order over every entry, hidden ones too, so a group keeps its color from day
 /// to day and no two groups share one until the palette is used up.
 final groupColorSlotsProvider = Provider.family<Map<String, int>, int>((
   ref,

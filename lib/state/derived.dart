@@ -10,13 +10,16 @@ import '../settings/app_settings.dart';
 import 'budgets.dart';
 import 'clock.dart';
 import 'entries.dart';
+import 'visibility.dart';
 
-List<StoredEntry> _entries(Ref ref) =>
-    ref.watch(entriesProvider).value?.entries ?? const [];
+List<StoredEntry> _entries(Ref ref) => ref.watch(visibleEntriesProvider);
 
-/// Running entries, newest first.
+/// Running entries, newest first. Hidden projects included, so that they can
+/// be stopped.
 final runningProvider = Provider<List<StoredEntry>>(
-  (ref) => _entries(ref).where((e) => e.entry.isRunning).toList(),
+  (ref) => (ref.watch(entriesProvider).value?.entries ?? const [])
+      .where((e) => e.entry.isRunning)
+      .toList(),
 );
 
 /// The period (day, week or month) and a date inside it, chosen on the
@@ -165,10 +168,14 @@ class BudgetProgress {
       : (used.inSeconds / allowed.inSeconds).clamp(0, 1);
 }
 
-/// Every budget with the time its account used inside the budget's window. A
+/// Every budget of a visible project with the time its account used inside the budget's window. A
 /// recurring budget is measured against the current day, week or month.
 final budgetProgressProvider = Provider<List<BudgetProgress>>((ref) {
-  final budgets = ref.watch(budgetsProvider).value?.budgets ?? const [];
+  final hidden = ref.watch(settingsProvider.select((s) => s.hiddenProjects));
+  final budgets = [
+    for (final b in ref.watch(budgetsProvider).value?.budgets ?? const [])
+      if (!hidden.contains(projectOf(b.account))) b,
+  ];
   if (budgets.isEmpty) return const [];
   final now = nowOf(ref);
   final weekStart = ref.watch(settingsProvider.select((s) => s.weekStart));
@@ -284,10 +291,11 @@ final chartBucketsProvider = Provider<List<Bucket>>((ref) {
 });
 
 /// The daily goals of Settings with the time each account did today. Not the
-/// goals of `budget.journal`. Sorted by account.
+/// goals of `budget.journal`. Hidden projects are left out. Sorted by account.
 final dailyGoalProgressProvider = Provider<List<BudgetProgress>>((ref) {
   final goals = ref.watch(settingsProvider.select((s) => s.dailyGoals));
   if (goals.isEmpty) return const [];
+  final hidden = ref.watch(settingsProvider.select((s) => s.hiddenProjects));
   Duration usedBy(String account) => ref
       .watch(levelMetricsProvider((PeriodKind.today, accountDepth(account))))
       .rows
@@ -295,13 +303,14 @@ final dailyGoalProgressProvider = Provider<List<BudgetProgress>>((ref) {
       .fold(Duration.zero, (sum, r) => sum + r.duration);
   return [
     for (final e in goals.entries)
-      BudgetProgress(
-        Budget(
-          e.key,
-          const BudgetWindow.recurring(BudgetPeriod.daily),
-          e.value,
+      if (!hidden.contains(projectOf(e.key)))
+        BudgetProgress(
+          Budget(
+            e.key,
+            const BudgetWindow.recurring(BudgetPeriod.daily),
+            e.value,
+          ),
+          usedBy(e.key),
         ),
-        usedBy(e.key),
-      ),
   ]..sort((a, b) => a.account.compareTo(b.account));
 });
