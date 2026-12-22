@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.26.0](https://github.com/cgimenes/timetracker/compare/timetracker-v1.25.0...timetracker-v1.26.0) (2026-12-22)
+
+
+### Features
+
+* add a setting to hide projects ([d13728f](https://github.com/cgimenes/timetracker/commit/d13728fde7334a138241452be57a9247ad8ce341))
+* show expected days and difference in the goal pace ([136ee9f](https://github.com/cgimenes/timetracker/commit/136ee9f0558fdd5efd0308bed29ef5cbe438f548))
+
 ## [1.25.0](https://github.com/cgimenes/timetracker/compare/timetracker-v1.24.1...timetracker-v1.25.0) (2026-12-11)
 
 
