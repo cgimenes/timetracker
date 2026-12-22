@@ -372,6 +372,109 @@ void main() {
     });
   });
 
+  group('goalDays', () {
+    // Friday 2026-10-30, 15:00, in the week of Monday 2026-10-26.
+    final friday = DateTime(2026, 10, 30, 15);
+    final saturday = DateTime(2026, 10, 31, 15);
+    final week = DateRange(DateTime(2026, 10, 26), DateTime(2026, 11, 2));
+
+    GoalDays? days({
+      required Duration goal,
+      required Duration daily,
+      Duration done = Duration.zero,
+      DateTime? now,
+      bool skipWeekends = false,
+    }) {
+      final start = DateTime(2026, 10, 26);
+      final pace = goalPace(
+        [
+          Entry(
+            inIndex: 0,
+            outIndex: 1,
+            account: 'work',
+            start: start,
+            end: start.add(done),
+            comment: '',
+          ),
+        ],
+        Budget('work', _weekly, goal),
+        week,
+        now ?? friday,
+        daily: daily,
+        skipWeekends: skipWeekends,
+      );
+      return goalDays(pace, goal, daily);
+    }
+
+    test('done, needed and expected days, counting today in full', () {
+      final d = days(
+        goal: const Duration(hours: 55),
+        daily: const Duration(minutes: 330),
+        done: const Duration(hours: 11),
+      )!;
+      expect((d.done, d.total, d.expected), (2, 10, 5));
+      expect(d.difference, const Duration(hours: -16, minutes: -30));
+    });
+
+    test('needed days round up, a partial day is not done', () {
+      final d = days(
+        goal: const Duration(hours: 55),
+        daily: const Duration(minutes: 270),
+        done: const Duration(hours: 10),
+      )!;
+      expect((d.done, d.total), (2, 13));
+    });
+
+    test('done days are not capped, expected days are', () {
+      final d = days(
+        goal: const Duration(hours: 3),
+        daily: const Duration(hours: 1),
+        done: const Duration(hours: 22),
+      )!;
+      expect((d.done, d.total, d.expected), (22, 3, 3));
+      expect(d.difference, const Duration(hours: 19));
+    });
+
+    test('a skipped weekend day keeps the numbers of Friday', () {
+      final d = days(
+        goal: const Duration(hours: 40),
+        daily: const Duration(hours: 4),
+        done: const Duration(hours: 8),
+        now: saturday,
+        skipWeekends: true,
+      )!;
+      expect(d.expected, 5);
+      expect(d.difference, const Duration(hours: -12));
+    });
+
+    test('a past window expects all its days', () {
+      final d = days(
+        goal: const Duration(hours: 40),
+        daily: const Duration(hours: 4),
+        now: DateTime(2026, 11, 20),
+      )!;
+      expect(d.expected, 7);
+      expect(d.difference, const Duration(hours: -28));
+    });
+
+    test('a future window expects nothing yet', () {
+      final d = days(
+        goal: const Duration(hours: 40),
+        daily: const Duration(hours: 4),
+        now: DateTime(2026, 10, 20),
+      )!;
+      expect((d.done, d.total, d.expected), (0, 10, 0));
+      expect(d.difference, Duration.zero);
+    });
+
+    test('null without a daily goal', () {
+      expect(
+        days(goal: const Duration(hours: 40), daily: Duration.zero),
+        isNull,
+      );
+    });
+  });
+
   group('habit', () {
     Entry entry(DateTime start, DateTime end) => Entry(
       inIndex: 0,

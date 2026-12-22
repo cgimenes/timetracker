@@ -247,7 +247,6 @@ class _BudgetTileState extends ConsumerState<_BudgetTile> {
     final brightness = Theme.of(context).brightness;
     final b = progress.budget;
     final achieved = progress.achieved;
-    final days = progress.days;
     final display = ref.watch(timeDisplayProvider);
 
     return ListTile(
@@ -266,17 +265,6 @@ class _BudgetTileState extends ConsumerState<_BudgetTile> {
                 key: Key('goal-achieved-$label-${b.account}'),
                 size: 18,
                 color: goalAchievedTextColor(brightness),
-              ),
-            ),
-          if (days != null)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: Text(
-                '[${days.done}/${days.total}]',
-                key: Key('goal-days-$label-${b.account}'),
-                style: achieved
-                    ? TextStyle(color: goalAchievedTextColor(brightness))
-                    : null,
               ),
             ),
           Text(
@@ -298,8 +286,10 @@ class _BudgetTileState extends ConsumerState<_BudgetTile> {
               color: goalBarColor(achieved: achieved, brightness: brightness),
             ),
           ),
-          if (_showPace)
+          if (_showPace) ...[
+            _GoalDaysSummary(b),
             GoalPaceChart(b, key: Key('goal-pace-$label-${b.account}')),
+          ],
         ],
       ),
       trailing: Row(
@@ -351,6 +341,54 @@ class _BudgetTileState extends ConsumerState<_BudgetTile> {
     await guard(
       context,
       () => ref.read(budgetsProvider.notifier).remove(b.account, b.window),
+    );
+  }
+}
+
+/// Days done, days expected by now, and how far ahead or behind the goal is.
+class _GoalDaysSummary extends ConsumerWidget {
+  const _GoalDaysSummary(this.budget);
+
+  final Budget budget;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final days = ref.watch(goalDaysProvider(budget));
+    if (days == null) return const SizedBox.shrink();
+
+    final display = ref.watch(timeDisplayProvider);
+    final theme = Theme.of(context);
+    final style = theme.textTheme.bodySmall;
+    final id = '${budget.window.label}-${budget.account}';
+    final expectedUnit = days.expected == 1 ? 'day' : 'days';
+    final differenceColor = days.difference.isNegative
+        ? theme.colorScheme.error
+        : goalAchievedTextColor(theme.brightness);
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Wrap(
+        spacing: 16,
+        runSpacing: 4,
+        children: [
+          Text(
+            'Days ${days.done}/${days.total}',
+            key: Key('goal-days-$id'),
+            style: style,
+          ),
+          Text(
+            'Expected ${days.expected} $expectedUnit',
+            key: Key('goal-expected-days-$id'),
+            style: style,
+          ),
+          Text(
+            'Difference '
+            '${display.goalDifference(days.difference, budget.amount)}',
+            key: Key('goal-difference-$id'),
+            style: style?.copyWith(color: differenceColor),
+          ),
+        ],
+      ),
     );
   }
 }

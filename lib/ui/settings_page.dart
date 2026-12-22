@@ -246,8 +246,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               key: const Key('goal-days'),
               title: const Text('Show days progress'),
               subtitle: const Text(
-                'On goals whose account has a daily goal: [days done/days '
-                'needed].',
+                'In the pace of goals whose account has a daily goal: days '
+                'done, days expected by now, and the difference.',
               ),
               value: settings.showGoalDays,
               onChanged: notifier.setShowGoalDays,

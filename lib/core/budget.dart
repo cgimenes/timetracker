@@ -253,6 +253,46 @@ List<PaceDay> goalPace(
   ];
 }
 
+/// Where a goal stands today, in days of the daily goal of its account.
+class GoalDays {
+  const GoalDays({
+    required this.done,
+    required this.total,
+    required this.expected,
+    required this.difference,
+  });
+
+  /// Whole days done. Can go past [total].
+  final int done;
+
+  /// Days needed to reach the goal.
+  final int total;
+
+  /// Days that should be done by the end of today.
+  final int expected;
+
+  /// How far ahead (positive) or behind (negative) the goal is.
+  final Duration difference;
+}
+
+/// Sums up the [pace] of a [goal] up to today, or up to its last day when it is
+/// over. Null without a [daily] goal.
+GoalDays? goalDays(List<PaceDay> pace, Duration goal, Duration daily) {
+  if (daily <= Duration.zero) return null;
+  int daysNeeded(Duration time) => (time.inSeconds / daily.inSeconds).ceil();
+
+  final latest = pace.where((d) => d.current != null).lastOrNull;
+  final current = latest?.current ?? Duration.zero;
+  final expected = latest?.expected ?? Duration.zero;
+  return GoalDays(
+    done: current.inSeconds ~/ daily.inSeconds,
+    total: daysNeeded(goal),
+    expected: daysNeeded(expected),
+    // Not PaceDay.difference: that one is null on skipped weekend days.
+    difference: current - expected,
+  );
+}
+
 /// One day of a habit: the time done against the daily [goal].
 class HabitDay {
   const HabitDay(this.day, this.done, this.goal);

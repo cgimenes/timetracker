@@ -187,11 +187,61 @@ void main() {
       Finder days(String account) =>
           find.byKey(Key('goal-days-2026-10-$account'));
 
+      Future<void> showPace(WidgetTester tester, String account) async {
+        await tester.tap(find.byKey(Key('goal-pace-toggle-2026-10-$account')));
+        await tester.pumpAndSettle();
+      }
+
+      String? textOf(WidgetTester tester, String key) =>
+          tester.widget<Text>(find.byKey(Key(key))).data;
+
       budgetsTest(
-        'shows done and needed days of the daily goal',
+        'shows days done, expected days and the difference with the pace',
         (tester, _) async {
-          // Work used 3:00 of a 1.5h day: 2 days done, 55h / 1.5h -> 37.
-          expect(tester.widget<Text>(days('work')).data, '[2/37]');
+          expect(days('work'), findsNothing);
+
+          // Work used 3:00 of a 1.5h day: 2 days done, 55h / 1.5h -> 37. On
+          // the 30th, 30 days (45h) are expected.
+          await showPace(tester, 'work');
+          expect(textOf(tester, 'goal-days-2026-10-work'), 'Days 2/37');
+          expect(
+            textOf(tester, 'goal-expected-days-2026-10-work'),
+            'Expected 30 days',
+          );
+          expect(
+            textOf(tester, 'goal-difference-2026-10-work'),
+            'Difference -42:00',
+          );
+        },
+        files: files,
+        prefs: const {'goalDays': true, 'dailyGoals': '{"work":5400}'},
+      );
+
+      budgetsTest(
+        'the difference follows Show goals as',
+        (tester, _) async {
+          await showPace(tester, 'work');
+          expect(
+            textOf(tester, 'goal-difference-2026-10-work'),
+            'Difference -76%',
+          );
+        },
+        files: files,
+        prefs: const {
+          'goalDays': true,
+          'dailyGoals': '{"work":5400}',
+          'goalsShowAs': 'percent',
+        },
+      );
+
+      budgetsTest(
+        'is hidden without a daily goal',
+        (tester, _) async {
+          await showPace(tester, 'personal');
+          expect(
+            find.byKey(const Key('goal-pace-2026-10-personal')),
+            findsOneWidget,
+          );
           expect(days('personal'), findsNothing);
         },
         files: files,
@@ -201,22 +251,15 @@ void main() {
       budgetsTest(
         'is hidden when the setting is off',
         (tester, _) async {
+          await showPace(tester, 'work');
+          expect(
+            find.byKey(const Key('goal-pace-2026-10-work')),
+            findsOneWidget,
+          );
           expect(days('work'), findsNothing);
         },
         files: files,
         prefs: const {'dailyGoals': '{"work":5400}'},
-      );
-
-      budgetsTest(
-        'is hidden on daily goals',
-        (tester, _) async {
-          expect(
-            find.byKey(const Key('goal-days-Every day-work')),
-            findsNothing,
-          );
-        },
-        files: files,
-        prefs: const {'goalDays': true, 'dailyGoals': '{"work":5400}'},
       );
     });
 
